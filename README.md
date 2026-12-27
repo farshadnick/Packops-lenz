@@ -39,3 +39,9 @@ Persian learning pages include 7 chapters + PackStore capstone, original reposit
 
 ## Visual learning experience
 The home route is an original interactive SVG isometric course. Each concept is broken into small, navigable steps, with meaningful scene state, browser-side completion, lesson search and references to the original slides. /practice keeps the quiz and full lab materials. No network calls, animation libraries or arbitrary code execution in the visual engine. The third-party kubestronaut-learn course is an interaction reference only; its art and source code were not copied.
+
+### Animated learning labs
+
+The visual scene uses bounded sequential data packets, active and inactive connections, replay/pause and reduced-motion support. The Identity (session) and Scaling (replicas) lessons have an interactive round-robin session lab: compare local, sticky and shared session state, send requests, and stop/restart API-1. Counters and logs are illustrative browser-only simulation, not live infrastructure.
+
+Selected programming, HTTP, cache, queue and routing steps also include executable, pre-authored JavaScript examples. Run or single-step the example; edit the bounded numeric input; inspect active lines, variables and console output. No eval, arbitrary code execution, sandbox escape, external service or installation is required. The compilation and infrastructure slides remain conceptual, not real compilers or services. Inspiration: https://systemdesigntutorial.com/m13-statelessness (interaction concept only; independently implemented).
