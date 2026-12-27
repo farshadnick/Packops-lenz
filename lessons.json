@@ -1,0 +1,984 @@
+[
+  {
+    "id": "software",
+    "folder": "01-software-fundamentals",
+    "title": "مبانی نرم‌افزار",
+    "why": "کدی که روی لپ‌تاپ توسعه‌دهنده اجرا می‌شود ممکن است به خاطر تفاوت Runtime یا Dependency در Production خراب شود. باید بدانیم سیستم‌عامل دقیقاً چه چیزی را اجرا می‌کند.",
+    "concepts": [
+      [
+        "Syntax، Semantics و Variable",
+        "Syntax شکل صحیح نوشتن کد و Semantics معنای آن است. Variable نام برای یک مقدار، Constant مقداری است که قرار نیست تغییر کند. مثال: retries=3، healthy=True؛ عبارت retries < 3 یک Boolean است."
+      ],
+      [
+        "Control Flow و Function",
+        "if/else انتخاب مسیر، Loop تکرار عملیات، Function منطق قابل استفاده مجدد است. Parameter نام ورودی تعریف تابع و Argument مقدار زمان فراخوانی است. Scope محدوده دسترسی به نام‌هاست."
+      ],
+      [
+        "Data Structure",
+        "List/Array ترتیب، Dictionary/Map جست‌وجو با کلید، Set یکتایی و None عدم وجود مقدار. مثال: ['api-1','api-2']، {'port':8080} و set(hostnames). None با صفر یا False یکی نیست."
+      ],
+      [
+        "OOP",
+        "Class نقشه ساخت یک نوع، Instance نمونه واقعی؛ server.host ویژگی و server.restart() رفتار است. Encapsulation جزئیات را پنهان و Interface قرارداد رفتار را روشن می‌کند."
+      ],
+      [
+        "Error و Debugging",
+        "Syntax Error پیش از اجرای درست رخ می‌دهد، Runtime Exception هنگام اجرا؛ try/except فقط خطاهای مورد انتظار را مدیریت می‌کند. Stack Trace مسیر فراخوانی تا خطا را نشان می‌دهد؛ Unit Test رفتار را قبل از Deploy بررسی می‌کند."
+      ],
+      [
+        "Module، Package، Library و Framework",
+        "Module جزء قابل استفاده مجدد، Package گروه توزیع‌شده از کد، Library ابزاری است که شما فراخوانی می‌کنید، Framework ساختار برنامه را تعیین می‌کند (مثل FastAPI یا Spring). Manifest وابستگی‌ها را تعریف، Lockfile نسخه‌ها را تثبیت می‌کند."
+      ],
+      [
+        "مسیر اجرا",
+        "Source → Compiler یا Interpreter → Artifact / Runtime → OS Process. AOT پیش از اجرا، JIT هنگام اجرا، Bytecode خروجی میانی و Transpile تبدیل سورس به سورس است."
+      ],
+      [
+        "Process و Thread",
+        "هر پردازش فضای آدرس مجزا دارد. Threadها در یک پردازش Heap و منابع را به اشتراک می‌گذارند، ولی Stack جدا دارند. برای داده مشترک از هماهنگی مانند Lock استفاده کن."
+      ],
+      [
+        "Stack و Heap",
+        "Stack برای فراخوانی تابع و متغیرهای محلی؛ Heap برای اشیای پویا. حتی با CPU کم، مصرف حافظه می‌تواند باعث OOM شود."
+      ],
+      [
+        "انتخاب استک",
+        "Go و Rust معمولاً باینری AOT می‌سازند؛ Java دارای JAR و JVM/JIT است؛ Python دارای bytecode و Runtime؛ TypeScript به JS تبدیل می‌شود. Dependency lockfile و تنظیمات محیط تفاوت اجرای توسعه و تولید را کاهش می‌دهند."
+      ]
+    ],
+    "commands": "python3 01-software-fundamentals/lab.py\nAPP_PORT=9000 python3 01-software-fundamentals/lab.py",
+    "outcome": "PID نخ و پردازش اصلی یکسان، PID پردازش فرزند متفاوت است. مقدار APP_PORT در اجرای دوم 9000 می‌شود.",
+    "exercises": [
+      "APP_PORT را اعتبارسنجی کن و فقط عدد ۱ تا ۶۵۵۳۵ را بپذیر؛ پیش‌فرض 8080.",
+      "دو Thread و دو Process بساز؛ PID، شناسه Thread و Counter را ثبت کن. از Lock برای Counter مشترک استفاده کن.",
+      "برای CLI مانیتورینگ، API بانکی، Frontend و ML Pipeline استک انتخاب کن؛ Artifact، ابزار Build و دو Trade-off بنویس.",
+      "با ps و top تفاوت RSS، VSZ و CPU را برای پردازش محدود محلی توضیح بده."
+    ],
+    "accept": "کد، خروجی واقعی ترمینال و جدول مقایسه؛ توضیح بده چرا باینری Native هم به OS/Architecture/Library وابسته است.",
+    "sources": [
+      {
+        "name": "lab.py",
+        "code": "import os\nimport threading\nimport multiprocessing\n\ndef worker(label):\n    print(f\"{label}: pid={os.getpid()} thread={threading.get_native_id()}\")\n\nif __name__ == \"__main__\":\n    print(\"APP_PORT =\", os.getenv(\"APP_PORT\", \"8080\"))\n    worker(\"main\")\n    t = threading.Thread(target=worker, args=(\"thread\",))\n    t.start()\n    t.join()\n    p = multiprocessing.Process(target=worker, args=(\"child process\",))\n    p.start()\n    p.join()\n"
+      }
+    ],
+    "slides": [
+      {
+        "number": 1,
+        "title": "Programming\nFundamentals",
+        "body": "The software ecosystem for DevOps engineers\n\nFarshad Nickfetrat\n\nFROM ZERO TO PRODUCTION",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_1"
+      },
+      {
+        "number": 2,
+        "title": "Course contents",
+        "body": "01  SOFTWARE FUNDAMENTALS\n\nSource, runtime, processes, threads, memory and dependencies\nProgramming stacks: Python, JS/TS, Java, .NET, Go, Rust, C/C++, PHP, Ruby\n\n02  WEB FUNDAMENTALS\n\nFrontend, backend, HTTP, REST, JSON, GraphQL and gRPC\nAuthN/AuthZ, cookies, sessions, JWT and OAuth/OIDC",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_agenda_0"
+      },
+      {
+        "number": 3,
+        "title": "Course contents",
+        "body": "03  DATABASES\n\nRelational and NoSQL, PostgreSQL, MySQL, MongoDB, Redis and specialized engines\nIndexes, transactions, ACID, persistence and recovery\n\n04  CACHING\n\nCache-aside, hits and misses, TTL, invalidation and Redis operations",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_agenda_1"
+      },
+      {
+        "number": 4,
+        "title": "Course contents",
+        "body": "05  MESSAGING\n\nQueues and streams, RabbitMQ, Kafka, retries, DLQ and idempotency\n\n06  SOFTWARE ARCHITECTURE\n\nMonolith, microservices, load balancing, API gateway, CDN, observability and scaling\n\n07  DEVELOPMENT WORKFLOW\n\nGit, tests, build, artifacts, CI/CD, deployment platforms and release strategies",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_agenda_2"
+      },
+      {
+        "number": 5,
+        "title": "Software\nFundamentals",
+        "body": "< / >",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_divider_1"
+      },
+      {
+        "number": 6,
+        "title": "Programming terminology: the basics",
+        "body": "How do we turn a problem into executable instructions?\n\nSyntax & semantics: language rules and the meaning of code. Example: price = 100.\n\nVariable & constant: a named value and a value intended not to change.\n\nData type: integer, float, string, boolean; e.g. retries = 3, healthy = True.\n\nOperator & expression: calculate or compare values; e.g. retries < 3.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_1_20261227"
+      },
+      {
+        "number": 7,
+        "title": "Control flow and functions",
+        "body": "How do programs decide what to do next?\n\nCondition: if / else executes code based on a test; e.g. reject an invalid request.\n\nLoop: repeat work; e.g. check the health of every server.\n\nFunction: reusable logic with parameters and arguments; return sends a result back.\n\nScope: where a name is visible; local variables belong to their function.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_2_20261227"
+      },
+      {
+        "number": 8,
+        "title": "Data structures",
+        "body": "How do programs organize data for different operations?\n\nList / array: ordered values; e.g. [\"api-1\", \"api-2\"].\n\nMap / dictionary: key-value lookup; e.g. {\"port\": 8080}.\n\nSet: unique values; e.g. distinct IP addresses or hostnames.\n\nNull / None: absence of a value. Distinguish it from 0, false and an empty string.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_3_20261227"
+      },
+      {
+        "number": 9,
+        "title": "Object-oriented programming",
+        "body": "How can code model a real-world entity?\n\nClass: defines a type and its behavior; e.g. a Server class.\n\nObject / instance: one server with its own hostname and state.\n\nAttribute & method: server.host stores data; server.restart() performs an action.\n\nEncapsulation & interface: expose a contract; hide implementation details.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_4_20261227"
+      },
+      {
+        "number": 10,
+        "title": "Errors, exceptions and testing",
+        "body": "What happens when something does not work?\n\nSyntax error: code violates grammar. Runtime error: failure during execution.\n\nException: a failure signaled by code; try / except can handle expected errors.\n\nStack trace: the call path that led to a failure; read it with application logs.\n\nDebugging finds causes; unit tests check specific behavior before deployment.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_5_20261227"
+      },
+      {
+        "number": 11,
+        "title": "Modules, libraries and frameworks",
+        "body": "Which pieces do developers reuse instead of writing from scratch?\n\nModule: reusable source component. Package: distributable grouping of code.\n\nLibrary: functions or tools you call; e.g. an HTTP client.\n\nFramework: application structure and conventions; e.g. FastAPI or Spring.\n\nDependency: external code required by the app. Manifest and lockfile describe versions.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_6_20261227"
+      },
+      {
+        "number": 12,
+        "title": "SOFTWARE FUNDAMENTALS",
+        "body": "From source code to a running process\n\nSource code expresses instructions. Language tools translate or execute it.\n\nThe operating system hosts the process, allocates memory and schedules threads.\n\nSource code\n\n→\n\nRuntime / binary\n\n→\n\nOS process",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_2"
+      },
+      {
+        "number": 13,
+        "title": "SOURCE CODE & RUNTIME",
+        "body": "Why can't an OS execute every source file?\n\nSource code is human-readable instructions. A compiler translates; an interpreter/runtime executes.\n\nExample: Python script → Python runtime → OS process\n\nSource\n\n→\n\nRuntime\n\n→\n\nProcess",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_1"
+      },
+      {
+        "number": 14,
+        "title": "PROGRAMMING STACKS: MAP",
+        "body": "What runs the code and where?\n\nNative compiled: C, C++, Rust, Go (typically ahead-of-time)\n\nManaged VM / JIT: Java, C# (.NET)\n\nInterpreted + bytecode VM: Python, Ruby, PHP\n\nJavaScript: engine parses/compiles/JITs; TypeScript transpiles to JS\n\nExecution models overlap; compiled vs interpreted is not a binary language property.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_1"
+      },
+      {
+        "number": 15,
+        "title": "COMPILATION VS INTERPRETATION",
+        "body": "Why do runtimes behave differently?\n\nAOT: go build creates native code before launch.\n\nBytecode: javac produces .class files for the JVM.\n\nJIT: the JVM compiles frequently used bytecode into native machine code at runtime.\n\nTranspile: tsc converts TypeScript (.ts) into JavaScript (.js), not machine code.\n\nEXECUTION MODELS\n\nAOT\n\n→\n\ngo build → app\n\nBytecode\n\n→\n\njavac → .class\n\nJIT\n\n→\n\nHotSpot → native\n\nTranspile\n\n→\n\ntsc → .js",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_2"
+      },
+      {
+        "number": 16,
+        "title": "PROCESS VS THREAD",
+        "body": "How can one application serve many requests?\n\nA process owns its virtual address space and resources.\n\nThreads share process memory, but have their own execution stacks.\n\nA web server can use workers to handle several requests.\n\nONE PROCESS, MULTIPLE THREADS\n\nProcess address space\n\nShared heap\n\nShared code\n\nThread 1\n\nStack\n\nThread 2\n\nStack\n\nThread 3\n\nStack",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_2"
+      },
+      {
+        "number": 17,
+        "title": "ENVIRONMENT & DEPENDENCIES",
+        "body": "Why does code work locally but fail in production?\n\nA working program depends on runtime, configuration and packages.\n\nA lockfile records dependency versions; environment variables inject configuration.\n\nExample: APP_PORT=8080 and DB_URL differ by environment.\n\nWHAT A RUNNING APP NEEDS\n\nApplication\n\nRuntime\n\nLibraries\n\nConfig\n\n↓\n\nOS / Container",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_3"
+      },
+      {
+        "number": 18,
+        "title": "Memory and execution",
+        "body": "What does the operating system allocate to a running program?\n\nStack: function calls and local execution data; each thread has its own stack.\n\nHeap: dynamically allocated objects; the process owns its virtual address space.\n\nManaged runtimes may use garbage collection; native programs may manage allocations explicitly.\n\nDevOps example: memory growth may cause an OOM kill even when CPU is idle.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_memory"
+      },
+      {
+        "number": 19,
+        "title": "PYTHON: CHARACTERISTICS",
+        "body": "Why is Python common in automation and AI?\n\nHigh-level, dynamic typing, indentation-based syntax.\n\nCPython compiles to bytecode and executes on a VM.\n\nStrengths: readability, ecosystem, scripting, data and ML.\n\nTrade-offs: CPU-bound concurrency in standard CPython and packaging.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_3"
+      },
+      {
+        "number": 20,
+        "title": "PYTHON: USE CASES",
+        "body": "When should we choose Python?\n\nUse: automation, DevOps tooling, APIs, data pipelines, ML.\n\nAvoid as first choice for hard real-time or tiny binaries.\n\nExample: FastAPI endpoint and infrastructure automation.\n\nOperational notes: venv, pip/uv, lockfiles, WSGI/ASGI.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_4"
+      },
+      {
+        "number": 21,
+        "title": "JAVASCRIPT & TYPESCRIPT",
+        "body": "How does one language run in browsers and servers?\n\nJavaScript runs in engines (V8, SpiderMonkey); engines use JIT.\n\nTypeScript adds static checks and transpiles to JavaScript.\n\nStrengths: browser ecosystem, async I/O, full-stack reuse.\n\nTrade-offs: runtime quirks, dependency/security complexity.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_5"
+      },
+      {
+        "number": 22,
+        "title": "NODE.JS: USE CASES",
+        "body": "When does event-driven I/O help?\n\nNode.js is a JavaScript runtime, not a language.\n\nUse: APIs, real-time apps, I/O-heavy services.\n\nAvoid CPU-heavy work on the main event loop; use workers.\n\nExample: WebSocket notification gateway.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_6"
+      },
+      {
+        "number": 23,
+        "title": "JAVA & JVM",
+        "body": "Why do enterprise systems choose the JVM?\n\nJava source → bytecode → JVM; JIT optimizes execution.\n\nStrengths: mature tooling, strong typing, ecosystem, portability.\n\nTrade-offs: runtime footprint and tuning complexity.\n\nExample: Spring Boot transactional services.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_7"
+      },
+      {
+        "number": 24,
+        "title": "C# & .NET",
+        "body": "What makes .NET a backend platform?\n\nC# typically compiles to IL, executed by .NET runtime with JIT.\n\nStrengths: tooling, type system, web/enterprise ecosystem.\n\nTrade-offs: runtime and deployment considerations.\n\nExample: ASP.NET Core APIs.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_8"
+      },
+      {
+        "number": 25,
+        "title": "GO",
+        "body": "Why is Go popular in cloud-native infrastructure?\n\nStatically typed, typically AOT compiled to native binaries.\n\nStrengths: simple deployment, concurrency, fast builds.\n\nTrade-offs: fewer language abstractions; GC/runtime overhead.\n\nExamples: Kubernetes ecosystem, CLI and network services.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_9"
+      },
+      {
+        "number": 26,
+        "title": "RUST",
+        "body": "When is memory safety without GC valuable?\n\nStatically typed, AOT native compilation, ownership/borrowing.\n\nStrengths: memory safety, performance, systems programming.\n\nTrade-offs: learning curve and compile-time complexity.\n\nExamples: performance-critical agents, infrastructure tools.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_10"
+      },
+      {
+        "number": 27,
+        "title": "C & C++",
+        "body": "Why do low-level systems use native languages?\n\nAOT compilation to native machine code is typical.\n\nStrengths: control over memory, hardware and performance.\n\nTrade-offs: memory safety and build complexity.\n\nExamples: kernels, databases, high-performance libraries.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_11"
+      },
+      {
+        "number": 28,
+        "title": "PHP & RUBY",
+        "body": "Why are dynamic web stacks still relevant?\n\nPHP: web-focused runtime; modern engines use bytecode/opcache.\n\nRuby: dynamic object-oriented language; Rails ecosystem.\n\nStrengths: productive web development and mature frameworks.\n\nTrade-offs: runtime performance and ecosystem constraints.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_12"
+      },
+      {
+        "number": 29,
+        "title": "STACK COMPARISON",
+        "body": "Match the workload and operational environment\n\nLanguage family | Best fit | Trade-off\nPython | Automation, data, ML, APIs | Runtime and packaging\nJS/TS | Browser and I/O-heavy API | Event loop and dependencies\nJava / C# | Enterprise backend and typed APIs | Managed runtime footprint\nGo | Cloud-native tools and services | GC and language trade-offs\nRust / C++ | Systems, performance-critical | Learning and build complexity",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_13"
+      },
+      {
+        "number": 30,
+        "title": "FULL STACK: EXAMPLE",
+        "body": "What does a real production stack contain?\n\nFrontend: React + TypeScript → Browser\n\nBackend: Python FastAPI / Go / Java Spring → API\n\nData: PostgreSQL + Redis → persistence and cache\n\nAsync: RabbitMQ / Kafka → background/event processing\n\nDelivery: Git → CI → container → deployment.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_14"
+      },
+      {
+        "number": 31,
+        "title": "Build and run each stack",
+        "body": "What must an operator install or deploy?\n\nPython: pyproject.toml and lockfile, virtual environment, python / ASGI server.\n\nNode.js: package.json and lockfile, npm ci, node or bundled frontend assets.\n\nJava: pom.xml / Gradle, JAR, compatible JRE; .NET: project file, published app and runtime.\n\nGo/Rust/C/C++: build for target OS and architecture; ship binary and required libraries.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_stackops"
+      }
+    ]
+  },
+  {
+    "id": "web",
+    "folder": "02-web-fundamentals",
+    "title": "مبانی وب",
+    "why": "قیمت و مجوز خرید را Backend تعیین می‌کند، نه رابط کاربری. DevOps باید بتواند مرز HTTP، شبکه و منطق برنامه را تشخیص دهد.",
+    "concepts": [
+      [
+        "HTTP anatomy",
+        "Request شامل Method، Path، Header و Body است؛ Response شامل Status، Headers و Body. HTTPS با TLS داده در مسیر را محافظت می‌کند."
+      ],
+      [
+        "Methods و Status",
+        "GET خواندن؛ POST ایجاد؛ PUT جایگزینی؛ PATCH ویرایش جزئی؛ DELETE حذف. 401 یعنی هویت تأیید نشده، 403 یعنی مجوز کافی نیست؛ 502 پاسخ نامعتبر upstream، 503 در دسترس نبودن، 504 timeout upstream."
+      ],
+      [
+        "REST، JSON، gRPC و GraphQL",
+        "REST منابع را مدل می‌کند؛ GraphQL انتخاب فیلد را ممکن می‌کند (هزینه Query کنترل شود)؛ gRPC قرارداد protobuf تایپ‌شده دارد. JSON ساختار، مقدار و آرایه را حمل می‌کند."
+      ],
+      [
+        "AuthN و AuthZ",
+        "Authentication هویت و Authorization اجازهٔ عملیات را تعیین می‌کند. Session سمت سرور قابل لغو است. JWT امضاشده الزاماً رمزگذاری نشده؛ امضا، exp، issuer، audience و scope را اعتبارسنجی کن. OAuth برای واگذاری دسترسی و OIDC برای هویت."
+      ]
+    ],
+    "commands": "python3 02-web-fundamentals/lab.py\n# ترمینال دوم:\ncurl -i http://127.0.0.1:8080/products\ncurl -i http://127.0.0.1:8080/admin\ncurl -i -H 'Authorization: Bearer demo-user' http://127.0.0.1:8080/admin\ncurl -i -H 'Authorization: Bearer demo-admin' http://127.0.0.1:8080/admin\ncurl -i -H 'Content-Type: application/json' -d '{\"product_id\":42,\"quantity\":2}' http://127.0.0.1:8080/orders",
+    "outcome": "وضعیت‌های مورد انتظار به‌ترتیب 200، 401، 403، 200، 201؛ مجموع سفارش دو کتاب 40. توکن‌های demo فقط برای مثال محلی هستند.",
+    "exercises": [
+      "با curl پاسخ‌های 404 و 400 ایجاد کن و اجزای پاسخ را جدا بنویس.",
+      "GET /products/42 و PATCH /products/42 را با اعتبارسنجی و مجوز مدیر اضافه کن؛ تعداد منفی رد شود.",
+      "یک HTML ساده با fetch بساز. تغییر قیمت نمایشی مرورگر نباید قیمت سرور را عوض کند.",
+      "برای ورود مرورگر، دسترسی شخص ثالث و API داخلی بین Session، JWT، OIDC و API key انتخاب کن؛ REST/GraphQL/gRPC را مقایسه کن.",
+      "با کتابخانه معتبر JWT در محیط محلی، توکن منقضی و audience غلط را رد کن؛ از توکن واقعی استفاده نکن."
+    ],
+    "accept": "Status درست، اعتبارسنجی Backend، تمایز 401/403 و طراحی امن هویت.",
+    "sources": [
+      {
+        "name": "lab.py",
+        "code": "\"\"\"Local HTTP teaching demo. Fake tokens, not production authentication.\"\"\"\nimport json\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nPRODUCT = {\"id\": 42, \"name\": \"Book\", \"price\": 20}\n\ndef order(payload):\n    if not isinstance(payload, dict) or type(payload.get(\"product_id\")) is not int or payload[\"product_id\"] != 42:\n        raise ValueError(\"unknown product\")\n    q = payload.get(\"quantity\")\n    if type(q) is not int or not 1 <= q <= 100:\n        raise ValueError(\"quantity must be 1..100\")\n    return {\"product_id\": 42, \"quantity\": q, \"total\": q * PRODUCT[\"price\"]}\n\nclass Handler(BaseHTTPRequestHandler):\n    def respond(self, status, payload):\n        data = json.dumps(payload).encode()\n        self.send_response(status)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.send_header(\"Content-Length\", str(len(data)))\n        self.end_headers()\n        self.wfile.write(data)\n\n    def do_GET(self):\n        if self.path == \"/products\":\n            return self.respond(200, [PRODUCT])\n        if self.path == \"/admin\":\n            auth = self.headers.get(\"Authorization\")\n            if auth not in (\"Bearer demo-user\", \"Bearer demo-admin\"):\n                return self.respond(401, {\"error\":\"authentication required\"})\n            if auth != \"Bearer demo-admin\":\n                return self.respond(403, {\"error\":\"forbidden\"})\n            return self.respond(200, {\"role\":\"admin\"})\n        self.respond(404, {\"error\":\"not found\"})\n\n    def do_POST(self):\n        if self.path != \"/orders\":\n            return self.respond(404, {\"error\":\"not found\"})\n        if self.headers.get_content_type() != \"application/json\":\n            return self.respond(415, {\"error\":\"JSON required\"})\n        try:\n            n = int(self.headers.get(\"Content-Length\", \"0\"))\n            if not 0 < n <= 8192:\n                raise ValueError(\"invalid length\")\n            result = order(json.loads(self.rfile.read(n)))\n        except (ValueError, UnicodeError):\n            return self.respond(400, {\"error\":\"invalid input\"})\n        self.respond(201, result)\n\nif __name__ == \"__main__\":\n    print(\"Demo listening on http://127.0.0.1:8080\")\n    ThreadingHTTPServer((\"127.0.0.1\", 8080), Handler).serve_forever()\n"
+      }
+    ],
+    "slides": [
+      {
+        "number": 32,
+        "title": "Web\nFundamentals",
+        "body": "HTTP",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_divider_2"
+      },
+      {
+        "number": 33,
+        "title": "WEB FUNDAMENTALS",
+        "body": "How browser and backend communicate\n\nFrontend runs user-facing logic; backend processes requests and owns business rules.\n\nHTTP carries requests, JSON represents data, and authentication protects access.\n\nBrowser\n\n→\n\nHTTP / API\n\n→\n\nBackend",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_3"
+      },
+      {
+        "number": 34,
+        "title": "Frontend vs backend",
+        "body": "Where does an online store actually execute its code?\n\nFrontend renders the interface and sends requests from a browser or mobile client. HTML, CSS and JavaScript are common web building blocks.\n\nBackend implements business rules, verifies identity and reads or writes data.\n\nNever trust frontend validation alone. The server must validate prices, permissions and input.\n\nExample: React product page calls a FastAPI order endpoint.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_frontend"
+      },
+      {
+        "number": 35,
+        "title": "HTTP REQUEST / RESPONSE",
+        "body": "What happens after entering a URL?\n\nA client sends a method, path and headers. The server responds with status, headers and body.\n\nExample: GET /products → 200 OK + JSON\n\nBrowser\n\n→\n\nHTTP\n\n→\n\nAPI",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_4"
+      },
+      {
+        "number": 36,
+        "title": "HTTP methods",
+        "body": "How do APIs express what a client wants?\n\nGET /products/42: retrieve a product; safe and idempotent by definition.\n\nPOST /orders: create an order or trigger an action; not inherently idempotent.\n\nPUT /products/42: replace a resource; PATCH applies partial updates.\n\nDELETE /products/42: request deletion; idempotent semantics do not require identical responses.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_methods"
+      },
+      {
+        "number": 37,
+        "title": "HTTP status codes",
+        "body": "What does the server tell the client about the request?\n\n2xx: 200 OK, 201 Created, 204 No Content.\n\n3xx: 301 permanent redirect; 304 Not Modified for conditional requests.\n\n4xx: 400 invalid request, 401 missing/invalid authentication, 403 forbidden, 404 not found, 429 rate limited.\n\n5xx: 500 application error, 502 bad upstream response, 503 unavailable, 504 upstream timeout.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_status"
+      },
+      {
+        "number": 38,
+        "title": "HTTP headers and bodies",
+        "body": "How do client and server carry instructions and data?\n\nContent-Type describes the body format; Accept requests a response format.\n\nAuthorization carries credentials, and Cookie carries cookie values.\n\nCache-Control describes caching behavior; Set-Cookie sets browser cookies.\n\nHTTPS adds TLS protection for data in transit. Example: POST /orders with application/json.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_headers"
+      },
+      {
+        "number": 39,
+        "title": "REST & JSON",
+        "body": "How do applications exchange structured data?\n\nREST models resources and uses HTTP methods and status codes.\n\nJSON serializes data using objects, arrays, numbers and double-quoted strings.\n\nA successful request returns a JSON response body.\n\nHTTP RESPONSE\n\n200 OK\n\nContent-Type: application/json\n\n{\n  \"id\": 42,\n  \"name\": \"Book\"\n}",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_5"
+      },
+      {
+        "number": 40,
+        "title": "WEB TECHNOLOGY CHOICES",
+        "body": "Select the communication pattern based on clients and contracts\n\nInterface | Use when | Trade-off\nREST | Resource-oriented public APIs | Potential over/under-fetching\nGraphQL | Client-selected fields | Query cost and cache design\ngRPC | Typed service-to-service contracts | Browser interoperability and tooling",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_9"
+      },
+      {
+        "number": 41,
+        "title": "AUTHENTICATION VS AUTHORIZATION",
+        "body": "Does being logged in mean you can access everything?\n\nAuthentication verifies identity: who is calling?\n\nAuthorization checks what that identity may do.\n\nA valid token without an admin role receives 403 Forbidden.\n\nTWO SEPARATE CHECKS\n\nRequest: GET /admin\n\n↓\n\n1. Authentication: identity\n\n↓\n\n2. Authorization: admin role",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_6"
+      },
+      {
+        "number": 42,
+        "title": "AUTHENTICATION: THE PROBLEM",
+        "body": "How does the server know who is calling?\n\nA user logs in once, then requests /orders.\n\nShould they send a password with every request?\n\nHow do we recognize them securely?",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_jwt_slide_1"
+      },
+      {
+        "number": 43,
+        "title": "Cookie-based sessions",
+        "body": "How can a server remember a browser after login?\n\nAfter valid login, the server creates an opaque session ID tied to server-side state.\n\nBrowser stores an ID in a Secure, HttpOnly cookie; appropriate SameSite and CSRF controls matter.\n\nServer looks up session on each protected request; logout can revoke the record.\n\nUse for traditional browser apps; shared session storage may be needed across replicas.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_session"
+      },
+      {
+        "number": 44,
+        "title": "JWT: THE CONCEPT",
+        "body": "A signed token containing claims\n\nA signed JWT carries claims in a compact token.\n\nHeader identifies the token type and signing algorithm. Payload holds claims.\n\nVerify signature and allowed algorithm; the payload is usually readable.\n\nSIGNED JWT (JWS COMPACT FORM)\n\nHeader\n\nPayload\n\nSignature\n\n{\"alg\":\"RS256\"}\n\n{\"sub\":\"42\",\"exp\":...}\n\nSignature protects integrity",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_jwt_slide_2"
+      },
+      {
+        "number": 45,
+        "title": "JWT: HOW IT WORKS",
+        "body": "Login → Token → Protected API\n\nThe client sends credentials over HTTPS.\n\nThe server authenticates and issues an access token.\n\nFor each protected request, API validates token and checks permissions.\n\nLOGIN THEN API REQUEST\n\nClient\n\nAuth server\n\n→\n\n1. Login  /  2. Token\n\nClient\n\nAPI\n\n→\n\n3. Bearer token\n4. Verify claims + permissions",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_jwt_slide_3"
+      },
+      {
+        "number": 46,
+        "title": "JWT: PRACTICAL EXAMPLE",
+        "body": "Accessing a user's orders\n\nGET /api/orders\n\nAuthorization: Bearer eyJ...\n\nVerify token before applying permissions. Invalid or expired credentials: 401. Authenticated but forbidden: 403.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_jwt_slide_4"
+      },
+      {
+        "number": 47,
+        "title": "OAuth 2.0 and OpenID Connect",
+        "body": "How can an app access a service without learning your password?\n\nOAuth 2.0 delegates limited access using access tokens and scopes.\n\nOpenID Connect extends OAuth with identity information and an ID token for login.\n\nUse a trusted identity provider and appropriate authorization-code flow with PKCE for public clients.\n\nDo not confuse an ID token with an API access token; validate issuer, audience and expiry.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_oauth"
+      },
+      {
+        "number": 48,
+        "title": "AUTH CHOICES",
+        "body": "JWT, sessions or API keys?\n\nServer sessions: revocable state stored server-side.\n\nJWT: signed claims; validate expiry, issuer and audience.\n\nAPI key: app/client identity, not inherently end-user login.\n\nChoose based on revocation, clients and security boundaries.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_10"
+      },
+      {
+        "number": 49,
+        "title": "AUTHENTICATION DECISION MATRIX",
+        "body": "Identity, session state and revocation\n\nMethod | When to use | Watch out\nServer session | Browser login | Server-side state and CSRF\nJWT access token | Distributed API access | Expiry, issuer, audience, revocation\nAPI key | Client/service identification | Rotation and scope\nOAuth / OIDC | Delegation / identity | Correct flow and token validation",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_3"
+      }
+    ]
+  },
+  {
+    "id": "database",
+    "folder": "03-databases",
+    "title": "پایگاه داده",
+    "why": "اطلاعات ثبت‌نام نباید بعد از Restart از دست بروند یا شهریه دوبار ثبت شود. مدل داده و بازیابی، جزء معماری‌اند.",
+    "concepts": [
+      [
+        "مدل‌های داده",
+        "PostgreSQL/MySQL رابطه‌ای؛ MongoDB سندی؛ Redis کلید-مقدار؛ Cassandra wide-column؛ Neo4j گراف؛ Elasticsearch/OpenSearch جست‌وجو؛ InfluxDB/TimescaleDB سری زمانی؛ Qdrant برداری. مدل را براساس Query و تضمین‌ها انتخاب کن."
+      ],
+      [
+        "مدل دانشگاه",
+        "Students ↔ Enrollments ↔ Courses با PK، FK و UNIQUE. ثبت‌نام رابطه چندبه‌چند است؛ Join از روی جدول واسط."
+      ],
+      [
+        "Index و EXPLAIN",
+        "Index خواندن را سریع‌تر می‌کند ولی فضای ذخیره و هزینه نوشتن دارد. پلن Query را قبل و بعد مقایسه کن."
+      ],
+      [
+        "ACID و Recovery",
+        "Atomicity همه یا هیچ؛ Consistency حفظ قواعد؛ Isolation جداسازی تراکنش‌ها؛ Durability ماندگاری. Volume به تنهایی Backup نیست و یک تراکنش محلی پرداخت خارجی را Rollback نمی‌کند."
+      ]
+    ],
+    "commands": "python3 03-databases/lab.py",
+    "outcome": "JOIN دانشجو و دوره را نشان می‌دهد؛ EXPLAIN قبل و بعد از Index تغییر می‌کند؛ تراکنش ناقص Rollback و Backup در یک دیتابیس دیگر Restore می‌شود (SQLite برای آموزش).",
+    "exercises": [
+      "جداول دانشجو، دوره و ثبت‌نام با FK/UNIQUE طراحی کن؛ دوره‌های هر دانشجو و تعداد ثبت‌نام هر دوره را Query بگیر.",
+      "۱۰ هزار رکورد ساختگی بساز و EXPLAIN را قبل و بعد از Index ایمیل مقایسه کن.",
+      "تراکنش ثبت‌نام/پرداخت را عمداً Fail کن؛ بدون رکورد ناقص، Backup بگیر و Restore را با تعداد و Join بررسی کن.",
+      "هشت Workload را به مدل‌های داده مناسب نسبت بده؛ PostgreSQL و MySQL را با نیاز واقعی مقایسه کن."
+    ],
+    "accept": "قیدهای فعال، تست Duplicate/Rollback، خروجی Query و مدرک Restore موفق.",
+    "sources": [
+      {
+        "name": "lab.py",
+        "code": "import sqlite3\nfrom pathlib import Path\n\ndef setup():\n    db = sqlite3.connect(\":memory:\")\n    db.execute(\"PRAGMA foreign_keys=ON\")\n    db.executescript(Path(__file__).with_name(\"schema.sql\").read_text())\n    return db\n\nif __name__ == \"__main__\":\n    db=setup()\n    print(\"JOIN\", db.execute(\"SELECT s.name,c.title FROM enrollments e JOIN students s ON s.id=e.student_id JOIN courses c ON c.id=e.course_id ORDER BY s.id,c.id\").fetchall())\n    q=\"EXPLAIN QUERY PLAN SELECT * FROM courses WHERE title='Linux'\"\n    print(\"Before index\",db.execute(q).fetchall())\n    db.execute(\"CREATE INDEX course_title ON courses(title)\")\n    print(\"After index\",db.execute(q).fetchall())\n    try:\n        with db:\n            db.execute(\"INSERT INTO students VALUES (3,'Test','test@example.test')\")\n            db.execute(\"INSERT INTO enrollments VALUES (3,999)\")\n    except sqlite3.IntegrityError:\n        print(\"Rollback verified:\",db.execute(\"SELECT count(*) FROM students WHERE id=3\").fetchone()[0]==0)\n    restore=sqlite3.connect(\":memory:\")\n    db.backup(restore)\n    print(\"Restored enrollments:\",restore.execute(\"SELECT count(*) FROM enrollments\").fetchone()[0])\n"
+      },
+      {
+        "name": "schema.sql",
+        "code": "CREATE TABLE students(id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE);\nCREATE TABLE courses(id INTEGER PRIMARY KEY, title TEXT NOT NULL, credits INTEGER NOT NULL CHECK(credits > 0));\nCREATE TABLE enrollments(student_id INTEGER REFERENCES students(id), course_id INTEGER REFERENCES courses(id), PRIMARY KEY(student_id,course_id));\nINSERT INTO students VALUES (1,'Nika','nika@example.test'),(2,'Amir','amir@example.test');\nINSERT INTO courses VALUES (42,'DevOps',3),(43,'Linux',2);\nINSERT INTO enrollments VALUES (1,42),(1,43),(2,42);\n"
+      }
+    ],
+    "slides": [
+      {
+        "number": 50,
+        "title": "Databases",
+        "body": "",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_divider_3"
+      },
+      {
+        "number": 51,
+        "title": "DATABASES",
+        "body": "Persistent storage and queries\n\nDatabases organize and persist data, support queries, and enforce workload-specific guarantees.\n\nCompare data model, transaction requirements, query pattern and recovery needs.\n\nApplication\n\n→\n\nDatabase\n\n→\n\nStorage",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_4"
+      },
+      {
+        "number": 52,
+        "title": "DATABASE CATEGORIES",
+        "body": "Why do different databases exist?\n\nRelational: PostgreSQL, MySQL. Document: MongoDB.\n\nKey-value: Redis. Wide-column: Cassandra.\n\nGraph: Neo4j. Search: Elasticsearch / OpenSearch.\n\nTime-series: InfluxDB, TimescaleDB. Vector: Qdrant.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_1"
+      },
+      {
+        "number": 53,
+        "title": "RELATIONAL DATABASES",
+        "body": "Why store students, courses and enrollments in separate tables?\n\nRows store entities; primary keys uniquely identify their records.\n\nForeign keys link enrollments to students and courses.\n\nUse relational databases when relationships and integrity are important.\n\nUNIVERSITY: MANY-TO-MANY\n\nStudents\n\nEnrollment\n\nCourses\n\nPK student_id\nName\n\nFK student_id\nFK course_id\n\nPK course_id\nTitle\n\n1 student  ↔  many enrollments  ↔  1 course",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_2"
+      },
+      {
+        "number": 54,
+        "title": "UNIVERSITY DATABASE MODEL",
+        "body": "Student and course form a many-to-many relationship via enrollments\n\nStudents | Enrollments | Courses\nstudent_id (PK) | enrollment_id (PK) | course_id (PK)\nname | student_id (FK) | title\nemail (unique) | course_id (FK) | credits\n1 student | many enrollments | 1 course",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_4"
+      },
+      {
+        "number": 55,
+        "title": "SQL VS NOSQL",
+        "body": "Why isn't one database right for every workload?\n\nSQL databases organize data into related tables.\n\nNoSQL is a family of models: document, key-value, graph, wide-column and more.\n\nChoose based on queries, constraints and access patterns.\n\nTWO DATA SHAPES\n\nRelational\n\nDocument\n\nStudent table\nID     Name\n42     Nika\n43     Amir\n\n{\n \"id\": 42,\n \"name\": \"Nika\",\n \"courses\": [...]\n}",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_7"
+      },
+      {
+        "number": 56,
+        "title": "POSTGRESQL",
+        "body": "When do we need rich SQL and strong data integrity?\n\nRelational, open-source, extensible SQL database.\n\nStrengths: complex queries, JSONB, indexing, constraints.\n\nTrade-offs: schema/operations and scaling require design.\n\nExample: university enrollment and financial records.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_3"
+      },
+      {
+        "number": 57,
+        "title": "MYSQL",
+        "body": "When is a straightforward relational stack sufficient?\n\nWidely used relational database with InnoDB transactions.\n\nStrengths: mature ecosystem, common web application stack.\n\nTrade-offs: feature and SQL behavior differ from PostgreSQL.\n\nExample: e-commerce catalog, orders and accounts.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_4"
+      },
+      {
+        "number": 58,
+        "title": "MONGODB",
+        "body": "What if records have evolving nested structures?\n\nMongoDB stores flexible BSON documents in collections.\n\nNested fields fit products with different specifications.\n\nAvoid excessive embedding or complex cross-document reporting without design.\n\nDOCUMENT COLLECTION\n\n{\n  \"_id\": 42,\n  \"name\": \"Laptop\",\n  \"spec\": {\n    \"ram\": \"16 GB\",\n    \"storage\": \"512 GB\"\n  }\n}",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_5"
+      },
+      {
+        "number": 59,
+        "title": "REDIS",
+        "body": "Why keep hot data close to application memory?\n\nRedis holds data structures in memory with optional durability mechanisms.\n\nUseful for cache values, rate-limit counters and sessions.\n\nMemory cost, eviction and persistence policies affect reliability.\n\nKEY-VALUE LOOKUP\n\nGET product:42\n\n↓\n\nproduct:42\n\n{\"name\":\"Book\",\"price\":20}\n\nTTL: 60s",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_6"
+      },
+      {
+        "number": 60,
+        "title": "NoSQL data models",
+        "body": "What if tables and relational joins do not fit the access pattern?\n\nDocument (MongoDB): flexible nested records; model around access patterns.\n\nKey-value (Redis): direct key lookups and in-memory structures; limited relational querying.\n\nWide-column (Cassandra): large partitioned workloads with query-first schema design.\n\nGraph (Neo4j): relationship traversal; not a default choice for simple transactional CRUD.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_nosql"
+      },
+      {
+        "number": 61,
+        "title": "Specialized database engines",
+        "body": "Which workloads deserve purpose-built storage?\n\nSearch (Elasticsearch/OpenSearch): text relevance and filtering; typically secondary indexes, not the authoritative order ledger.\n\nTime series (InfluxDB/TimescaleDB): timestamped metrics and time-window queries.\n\nVector (Qdrant): similarity search over embeddings, useful for retrieval in RAG.\n\nUse specialized systems only when access patterns justify extra operational overhead.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_specialdb"
+      },
+      {
+        "number": 62,
+        "title": "INDEXES & QUERIES",
+        "body": "Why does a query slow down as data grows?\n\nAn index accelerates lookups at a storage and write cost.\n\nExample: SELECT ... WHERE email = ? → indexed lookup\n\nQuery\n\n→\n\nIndex\n\n→\n\nRows",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_8"
+      },
+      {
+        "number": 63,
+        "title": "TRANSACTIONS & ACID",
+        "body": "What if creating an order works but reserving stock fails?\n\nA database transaction groups changes in one atomic unit. ACID describes atomicity, consistency, isolation and durability.\n\nExample: BEGIN; insert order; update inventory; COMMIT. Roll back on failure.\n\nExternal payment services require separate coordination; a database transaction cannot roll back a remote charge.\n\nBEGIN\n\n→\n\nChanges\n\n→\n\nCOMMIT",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_9"
+      },
+      {
+        "number": 64,
+        "title": "PERSISTENCE & BACKUP",
+        "body": "What happens when a container restarts?\n\nPersistent volumes retain data beyond a process/container lifetime; backups enable recovery.\n\nExample: Database pod restart → persistent volume retains data\n\nDatabase\n\n→\n\nVolume\n\n→\n\nRestore",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_10"
+      },
+      {
+        "number": 65,
+        "title": "DATABASE COMPARISON",
+        "body": "Both are relational databases; choose based on actual requirements\n\nDimension | PostgreSQL | MySQL\nData model | Relational, JSONB support | Relational, JSON support\nStrengths | Rich SQL, extensions, constraints | Mature web ecosystem, InnoDB\nSelect for | Complex queries, mixed data models | Existing MySQL skills and applications\nBoth | Transactions and indexes | Compare actual query and ops needs",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_7"
+      },
+      {
+        "number": 66,
+        "title": "DATABASE DECISION MATRIX",
+        "body": "Choose by model, query patterns, consistency and operational needs\n\nDatabase | Best fit | Trade-off\nPostgreSQL | Complex SQL, constraints, transactions | Schema and operations\nMySQL | Transactional web applications | Different SQL features and behavior\nMongoDB | Flexible nested documents | Joins and access-pattern design\nRedis | Cache, sessions, counters | Memory and durability policy",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_1"
+      },
+      {
+        "number": 67,
+        "title": "DATABASE DECISION LAB",
+        "body": "Which tool fits each workload?\n\nEnrollment + tuition payments → PostgreSQL / MySQL\n\nVariable product specifications → MongoDB (when document fit helps)\n\nLogin session / cache → Redis\n\nSearch relevance → search engine (e.g. Elasticsearch)\n\nDiscuss trade-offs before selecting technology.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_8"
+      }
+    ]
+  },
+  {
+    "id": "cache",
+    "folder": "04-caching",
+    "title": "کش",
+    "why": "خواندن پرتکرار قیمت محصول از دیتابیس هزینه دارد؛ اما قیمت کهنه ممکن است تصمیم خرید نادرست بسازد.",
+    "concepts": [
+      [
+        "Cache-aside",
+        "ابتدا Cache را چک کن: Hit داده را برمی‌گرداند؛ Miss از DB می‌خواند و با TTL ذخیره می‌کند. در Write ابتدا DB را Commit و سپس کلید Cache را باطل کن."
+      ],
+      [
+        "TTL و Invalidation",
+        "TTL عمر داده است، نه تضمین سازگاری. Invalidation داده تغییرکرده را حذف یا به‌روز می‌کند. Race بین خواندن و نوشتن را در نظر بگیر."
+      ],
+      [
+        "Redis و عملیات",
+        "Hit ratio = hits / (hits + misses)، Latency، Memory، Eviction و Connections را پایش کن. Cache منبع حقیقت نیست؛ سیاست خطا برای پرداخت/مجوز مهم است."
+      ],
+      [
+        "Stampede",
+        "انقضای همزمان کلیدها فشار ناگهانی بر دیتابیس ایجاد می‌کند؛ TTL jitter و single-flight راه‌حل‌های رایج‌اند."
+      ]
+    ],
+    "commands": "python3 04-caching/lab.py",
+    "outcome": "یک Miss، یک Hit، بعد از تغییر قیمت Miss جدید و بعد از انقضا Miss دیگر؛ قیمت از 20 به 25 می‌رسد و شمارنده‌ها 1 Hit / 3 Miss می‌شوند.",
+    "exercises": [
+      "نسبت Hit را برای ده خواندن حساب کن؛ TTL یک ثانیه و ساعت شبیه‌سازی‌شده را تست کن.",
+      "Invalidation را موقتاً حذف و قیمت کهنه را بازتولید کن؛ سپس رفعش کن.",
+      "برای خاموشی Redis، Fallback با Timeout و بار محدود طراحی کن؛ کجا Fail Closed می‌خواهی؟",
+      "Stampede را بازتولید و Single-flight یا TTL jitter را پیشنهاد و آزمایش کن."
+    ],
+    "accept": "تست Hit/Miss/Expiry/Invalidation، نسبت Hit و برنامهٔ خطای Redis.",
+    "sources": [
+      {
+        "name": "lab.py",
+        "code": "class Store:\n    def __init__(self, clock, ttl=60):\n        self.clock=clock\n        self.ttl=ttl\n        self.db={42:20}\n        self.cache={}\n        self.hits=self.misses=0\n\n    def get(self, product_id):\n        entry=self.cache.get(product_id)\n        now=self.clock()\n        if entry and now < entry[1]:\n            self.hits+=1\n            return entry[0]\n        self.misses+=1\n        value=self.db[product_id]\n        self.cache[product_id]=(value,now+self.ttl)\n        return value\n\n    def update(self, product_id, value):\n        self.db[product_id]=value\n        self.cache.pop(product_id,None)\n\nif __name__==\"__main__\":\n    t=[0]\n    s=Store(lambda:t[0])\n    print(\"miss\",s.get(42),\"hit\",s.get(42))\n    s.update(42,25)\n    print(\"after update\",s.get(42))\n    t[0]=100\n    print(\"after expiry\",s.get(42))\n    print(\"hits\",s.hits,\"misses\",s.misses)\n"
+      }
+    ],
+    "slides": [
+      {
+        "number": 68,
+        "title": "Caching",
+        "body": "CACHE",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_divider_4"
+      },
+      {
+        "number": 69,
+        "title": "CACHING",
+        "body": "Repeated reads are expensive\n\nUse a cache to serve repeated values faster and reduce database load.\n\nOn a miss, the application reads the database and fills Redis.\n\nClient\n\n→\n\nAPI\n\n→\n\nCache lookup",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_5"
+      },
+      {
+        "number": 70,
+        "title": "CACHE HIT & MISS",
+        "body": "Why query the database for every popular product?\n\nThe application checks the Redis key first.\n\nHit: return cached data without a database read.\n\nMiss: read PostgreSQL, populate Redis with TTL and return data.\n\nCACHE-ASIDE READ PATH\n\nApplication\n\nRedis\n\n→\n\nHit: return data\n\n↓\n\nPostgreSQL\n\nMiss: app reads DB,\nsets Redis with TTL,\nthen returns data.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_11"
+      },
+      {
+        "number": 71,
+        "title": "CACHE-ASIDE FLOW",
+        "body": "The application checks the cache and owns the database fallback\n\nStep | Application | Redis / PostgreSQL\n1. Read | Check product:42 in Redis | Cache GET\n2. Hit | Return cached product | No DB query\n3. Miss | Read PostgreSQL, then populate Redis | SELECT, then SET + TTL\n4. Write | Commit update, then invalidate key | DB COMMIT, Redis DEL",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_5"
+      },
+      {
+        "number": 72,
+        "title": "TTL & INVALIDATION",
+        "body": "What if cached prices become outdated?\n\nTTL limits lifetime; invalidation updates or removes stale keys after writes.\n\nExample: Update product price → DEL product:42\n\nWrite\n\n→\n\nInvalidate\n\n→\n\nFresh",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_12"
+      },
+      {
+        "number": 73,
+        "title": "CACHE STRATEGIES",
+        "body": "When does caching help or hurt?\n\nCache-aside: app checks Redis then source DB.\n\nWrite-through: writes update cache and source.\n\nTTL limits staleness; invalidation handles changed data.\n\nAvoid caching rapidly changing critical values without a policy.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_11"
+      },
+      {
+        "number": 74,
+        "title": "Redis in production",
+        "body": "What does a cache operator need to watch?\n\nSet memory limits and an eviction policy that matches workload.\n\nMonitor hit ratio, latency, memory, evictions and connection counts.\n\nTTL reduces staleness but cannot guarantee correctness after a database update.\n\nAvoid caching authorization decisions or payment values without explicit freshness and failure policies.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_redisops"
+      }
+    ]
+  },
+  {
+    "id": "messaging",
+    "folder": "05-messaging",
+    "title": "پیام‌رسانی",
+    "why": "Checkout نباید منتظر ارسال اعلان بماند. Broker کار طولانی را از Request همزمان جدا می‌کند.",
+    "concepts": [
+      [
+        "RabbitMQ",
+        "Producer → Exchange → Binding/Routing Key → Queue → Consumer. پس از اثر موفق ACK ارسال می‌شود. پیام تأییدنشده ممکن است دوباره برسد."
+      ],
+      [
+        "Kafka",
+        "Topic از Partition تشکیل شده؛ ترتیب در هر Partition، Offset برای پیشرفت مصرف‌کننده، Retention برای Replay و Consumer Group برای مصرف مستقل."
+      ],
+      [
+        "Retry و DLQ",
+        "Retry محدود با Backoff/Jitter. پیام خراب پس از چند تلاش به DLQ منتقل شود تا علت بررسی شود."
+      ],
+      [
+        "Idempotency",
+        "شناسه Order یا Event را همراه اثر آن اتمیک و پایدار ثبت کن. تحویل دوباره نباید اثر دوباره بسازد."
+      ]
+    ],
+    "commands": "python3 05-messaging/lab.py",
+    "outcome": "در شبیه‌سازی پیام تکراری a یک‌بار پردازش می‌شود، b پس از خطای موقت موفق است و c بعد از ۳ تلاش در DLQ قرار می‌گیرد.",
+    "exercises": [
+      "مسیر Checkout همزمان و غیرهمزمان را رسم کن؛ زمان پاسخ و زمان کل پردازش را جدا کن.",
+      "پیام تکراری و خطای موقت اضافه کن؛ تعداد تلاش، اثر موفق و DLQ را ثبت کن.",
+      "در RabbitMQ محلی صف و DLQ بساز؛ Reject بدون Requeue و ACK بعد از Commit را آزمایش کن.",
+      "برای پنج رخداد ساختگی سفارشی در Kafka کلید Partition انتخاب کن؛ Group مستقل، Offset و Replay را توضیح بده."
+    ],
+    "accept": "پیام تکراری اثر تکراری ایجاد نکند؛ خطای دائم حداکثر سه تلاش؛ تفاوت Queue و Stream روشن باشد.",
+    "sources": [
+      {
+        "name": "lab.py",
+        "code": "from collections import deque\n\ndef run(messages,max_attempts=3):\n    q=deque((event,1) for event in messages)\n    processed=set()\n    dead=[]\n    while q:\n        event,attempt=q.popleft()\n        eid=event[\"id\"]\n        if eid in processed:\n            continue\n        if event.get(\"poison\") or (event.get(\"transient\") and attempt==1):\n            if attempt < max_attempts:\n                q.append((event,attempt+1))\n            else:\n                dead.append((eid,attempt))\n            continue\n        # Toy process: in production dedup and effect must be durable and atomic.\n        processed.add(eid)\n    return processed,dead\n\nif __name__==\"__main__\":\n    print(run([{\"id\":\"a\"},{\"id\":\"a\"},{\"id\":\"b\",\"transient\":True},{\"id\":\"c\",\"poison\":True}]))\n"
+      }
+    ],
+    "slides": [
+      {
+        "number": 75,
+        "title": "Messaging",
+        "body": "QUEUE",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_divider_5"
+      },
+      {
+        "number": 76,
+        "title": "MESSAGING",
+        "body": "Asynchronous communication\n\nMessaging decouples work from synchronous requests.\n\nA broker buffers a task or retains an event until consumers process it.\n\nProducer\n\n→\n\nBroker\n\n→\n\nConsumer",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_6"
+      },
+      {
+        "number": 77,
+        "title": "QUEUE VS STREAM",
+        "body": "How can checkout avoid waiting for email delivery?\n\nQueues route work to consumers; successful processing is acknowledged.\n\nStreams retain records and consumers track their positions.\n\nBackground email uses a task queue; analytics often benefits from replay.\n\nQUEUE VS RETAINED STREAM\n\nQUEUE: work goes to a consumer\n\nA\n\nB\n\nC\n\n→\n\nWorker\n\nSTREAM: independent offsets\n\nConsumer A: 2     Consumer B: 4",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_13"
+      },
+      {
+        "number": 78,
+        "title": "RabbitMQ",
+        "body": "How can checkout return before the email worker finishes?\n\nExchange routes published messages using bindings and routing keys.\n\nQueue holds work until consumers process and acknowledge it.\n\nHandle retries, duplicate deliveries and failures with policies.\n\nMESSAGE ROUTING\n\nProducer\n\n→\n\nExchange\n\n↓\n\nEmail queue\n\nAudit queue\n\n↓\n\n↓\n\nEmail worker\n\nAudit worker\n\n↙",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_rabbit"
+      },
+      {
+        "number": 79,
+        "title": "Apache Kafka",
+        "body": "How can multiple systems read the same event history?\n\nProducers append records to topic partitions.\n\nOrdering is per partition; consumers track offsets and can replay retained events.\n\nUse streaming for event history and multiple independent consumers.\n\nTOPIC: ORDERS\n\nPartition 0\n\nPartition 1\n\nConsumers maintain their own offsets",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_kafka"
+      },
+      {
+        "number": 80,
+        "title": "MESSAGING CHOICES",
+        "body": "RabbitMQ or Kafka?\n\nRabbitMQ: task routing, acknowledgements, queues.\n\nKafka: durable partitioned event log, replay and streams.\n\nUse queues for background work; streams for event history.\n\nBoth require retries, deduplication and monitoring.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_12"
+      },
+      {
+        "number": 81,
+        "title": "MESSAGING DECISION MATRIX",
+        "body": "Different consumption and retention models\n\nDimension | RabbitMQ | Kafka\nModel | Queues and exchange routing | Partitioned retained log\nUse | Task distribution | Event history and replay\nRead | Acknowledgements | Consumer offsets\nConcern | Retries, DLQ, routing | Partitioning, retention, lag",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_2"
+      },
+      {
+        "number": 82,
+        "title": "RETRY, DLQ & IDEMPOTENCY",
+        "body": "What if a consumer crashes after processing?\n\nRetries may duplicate delivery; idempotent handlers prevent duplicate effects; DLQ isolates failures.\n\nExample: payment_id as idempotency key\n\nRetry\n\n→\n\nDeduplicate\n\n→\n\nDLQ",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_14"
+      }
+    ]
+  },
+  {
+    "id": "architecture",
+    "folder": "06-architecture",
+    "title": "معماری نرم‌افزار",
+    "why": "قبل از تبدیل فروشگاه به Microservice باید گلوگاه‌ واقعی و هزینه پیچیدگی توزیع را بدانیم.",
+    "concepts": [
+      [
+        "Monolith و Microservices",
+        "Monolith ماژولار یک استقرار دارد؛ Microservice امکان استقرار مستقل می‌دهد ولی خطای شبکه و سازگاری توزیع‌شده می‌آورد."
+      ],
+      [
+        "مسیر Request",
+        "Browser → CDN → NGINX/Load Balancer → API replicas → PostgreSQL / Redis / RabbitMQ → Worker. CDN برای Asset عمومی؛ پاسخ خصوصی نباید عمومی Cache شود."
+      ],
+      [
+        "Observability",
+        "Metrics روند، Logs رخداد، Trace مسیر درخواست را نشان می‌دهد. Request ID مرتبط بدون Secret یا اطلاعات شخصی."
+      ],
+      [
+        "Scaling و Resilience",
+        "Vertical ظرفیت ماشین؛ Horizontal تعداد Replica. API Stateless مقیاس‌پذیرتر است؛ داده Stateful بیرون پردازش. Timeout، Retry محدود، Circuit Breaker و Readiness برای تاب‌آوری."
+      ]
+    ],
+    "commands": "python3 06-architecture/lab.py",
+    "outcome": "Round-robin بین سه Backend سالم، سپس دو Backend سالم؛ هنگام نبودن Backend سالم وضعیت 503. خروجی Trace ID دارد.",
+    "exercises": [
+      "برای 504 ناشی از DB کند مسیر درخواست و سه متریک مرتبط را مشخص کن.",
+      "سه Replica را تست کن؛ دومی را offline کن و ثابت کن درخواست به آن نمی‌رود؛ همه خاموش → 503.",
+      "ترافیک دو برابر، API CPU کم و DB latency بالا: سه متریک و اقدام قبل از افزودن Replica پیشنهاد بده.",
+      "Latency/Failure محدود محلی ایجاد کن؛ Timeout Budget و Retry idempotent با Backoff/Jitter را طراحی و p95/error rate را گزارش کن."
+    ],
+    "accept": "نمودار معماری، شواهد Failover، تشخیص مبتنی بر متریک و برنامه بازیابی.",
+    "sources": [
+      {
+        "name": "lab.py",
+        "code": "from itertools import cycle\nfrom uuid import uuid4\n\nclass Balancer:\n    def __init__(self,backends):\n        self.backends=backends\n        self.cycle=cycle(backends)\n    def route(self,healthy):\n        for _ in self.backends:\n            backend=next(self.cycle)\n            if backend in healthy:\n                return 200,backend\n        return 503,None\n\nif __name__==\"__main__\":\n    lb=Balancer([\"api-1\",\"api-2\",\"api-3\"])\n    for health in [{\"api-1\",\"api-2\",\"api-3\"}]*3+[{\"api-1\",\"api-3\"}]*3+[set()]:\n        print({\"trace_id\":str(uuid4()),\"result\":lb.route(health)})\n"
+      }
+    ],
+    "slides": [
+      {
+        "number": 83,
+        "title": "Software\nArchitecture",
+        "body": "",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_divider_6"
+      },
+      {
+        "number": 84,
+        "title": "SOFTWARE ARCHITECTURE",
+        "body": "How components fit together\n\nArchitecture defines component responsibilities, interfaces and failure boundaries.\n\nChoose a design that fits the workload, operational team and expected reliability.\n\nClient\n\n→\n\nEdge\n\n→\n\nApplication",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_7"
+      },
+      {
+        "number": 85,
+        "title": "MONOLITH VS MICROSERVICES",
+        "body": "When should a team split a service?\n\nA monolith deploys business modules together in one unit.\n\nMicroservices deploy separately and communicate over the network.\n\nSplit only when team autonomy or scaling needs justify added complexity.\n\nDEPLOYMENT BOUNDARIES\n\nMonolith\n\nCatalog\n\nOrders\n\nPayments\n\nMicroservices\n\nCatalog\n\nOrders\n\nPayments",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_15"
+      },
+      {
+        "number": 86,
+        "title": "ARCHITECTURE CHOICES",
+        "body": "When is a monolith better than microservices?\n\nMonolith: simple deployment, local calls, easier transactions.\n\nMicroservices: independent ownership/scaling, more network failures.\n\nStart with clear boundaries; split when benefits exceed overhead.\n\nCompare operational complexity, team size and release needs.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_13"
+      },
+      {
+        "number": 87,
+        "title": "LOAD BALANCER & API GATEWAY",
+        "body": "How do requests reach healthy backends?\n\nA load balancer distributes traffic among healthy instances.\n\nAn API gateway applies routes and shared policies, e.g. authentication.\n\nNginx can route requests to several API replicas.\n\nTRAFFIC TO HEALTHY REPLICAS\n\nBrowser\n\n↓\n\nNginx / LB\n\n↙              ↓              ↘\n\nAPI 1\n\nAPI 2\n\nAPI 3",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_16"
+      },
+      {
+        "number": 88,
+        "title": "CDN & STATIC ASSETS",
+        "body": "Why serve every image from the origin?\n\nA CDN caches content near users, reducing latency and origin load.\n\nExample: User → edge cache → origin on miss\n\nUser\n\n→\n\nEdge\n\n→\n\nOrigin",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_17"
+      },
+      {
+        "number": 89,
+        "title": "REQUEST PATH DIAGRAM",
+        "body": "A single request can touch the edge, application, data and messaging tiers\n\nEdge | Application | Data and async\nBrowser / CDN | Nginx / API | PostgreSQL orders\nTLS + static assets | JWT validation | Redis product cache\nLoad balancing | Business rules | RabbitMQ email job\nHTTP status + JSON | Metrics + tracing | Worker consumes job",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_6"
+      },
+      {
+        "number": 90,
+        "title": "OBSERVABILITY",
+        "body": "How do we know where a request failed?\n\nMetrics show measured trends such as latency and errors.\n\nLogs describe events for investigation.\n\nTraces connect one request across services, exposing a slow database call.\n\nTRACE: CHECKOUT REQUEST\n\nEdge\n\n→\n\nAPI\n\n→\n\nDB\n\nTrace shows where time was spent\n\nCompare latency, error metrics and logs for the same request ID.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_18"
+      },
+      {
+        "number": 91,
+        "title": "Scaling and state",
+        "body": "How do we serve growing traffic without losing user state?\n\nVertical scaling adds capacity to a machine; horizontal scaling adds replicas.\n\nStateless API replicas can share a load balancer; store durable state outside containers.\n\nStateful components need explicit storage, replication and recovery planning.\n\nUse measurements to locate the bottleneck before scaling; more replicas may overload the database.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_scale"
+      },
+      {
+        "number": 92,
+        "title": "Failure and resilience",
+        "body": "What happens when an upstream service becomes slow?\n\nSet timeouts to bound waiting; apply limited retries with backoff and jitter.\n\nCircuit breakers can reduce repeated calls to a failing dependency.\n\nQueues can decouple work, but monitor backlog and use idempotent consumers.\n\nDefine health/readiness checks, alerts, backups and recovery drills.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_resilience"
+      }
+    ]
+  },
+  {
+    "id": "workflow",
+    "folder": "07-development-workflow",
+    "title": "فرایند توسعه",
+    "why": "می‌خواهیم دقیقاً همان نسخه‌ای را در Production منتشر کنیم که تست کرده‌ایم.",
+    "concepts": [
+      [
+        "Git و CI",
+        "Branch → Commit → PR → Review → main. Unit و Integration Test رفتار را چک می‌کنند. CI تست/Build خودکار، CD ترویج Artifact نسخه‌دار با Smoke Test و کنترل انتشار."
+      ],
+      [
+        "Artifact",
+        "Buildِ قابل تکرار از SHA/digest استفاده می‌کند. Tag ممکن است تغییر کند؛ digest هدف قابل شناسایی است. Secrets در CI secret manager."
+      ],
+      [
+        "پلتفرم استقرار",
+        "VM ایزولاسیون OS؛ Container بسته‌بندی پردازش؛ Kubernetes Orchestration؛ Managed Platform هزینه عملیات را کم می‌کند ولی محدودیت دارد."
+      ],
+      [
+        "الگوی انتشار",
+        "Rolling جایگزینی تدریجی؛ Blue-Green دو محیط و تغییر مسیر؛ Canary درصد کوچک ترافیک. Rollback به نسخه سالم با سازگاری migration."
+      ]
+    ],
+    "commands": "python3 -m unittest discover -s tests -v\npython3 07-development-workflow/build.py\npython3 07-development-workflow/build.py",
+    "outcome": "دو Build بدون تغییر سورس باید SHA256 یکسان و ZIP با همان نام تولید کند؛ dist در Git نادیده گرفته می‌شود.",
+    "exercises": [
+      "Branch بساز، تغییر کوچک با Unit Test انجام بده، Diff را ببین و Commit کن.",
+      "تست شکست‌خورده ایجاد کن؛ CI متوقف شود؛ رفع کن و Hash Artifact را ثبت کن.",
+      "نسخه v1 و v2 را با Tag جدا بساز؛ Digest یا Commit SHA را نیز ثبت کن.",
+      "برای تیم کوچک، API پرترافیک و پلتفرم چند سرویس طراحی استقرار کن؛ Rolling/Blue-Green/Canary و Rollback سازگار با DB را مقایسه کن."
+    ],
+    "accept": "تست موفق، Artifact قابل تکرار، PR خوانا و Runbook بازگشت.",
+    "sources": [
+      {
+        "name": "build.py",
+        "code": "from pathlib import Path\nimport hashlib\nimport zipfile\nimport io\n\nroot=Path(__file__).resolve().parents[1]\nsrc=root/\"02-web-fundamentals/lab.py\"\nbuffer=io.BytesIO()\nwith zipfile.ZipFile(buffer,\"w\",compression=zipfile.ZIP_DEFLATED) as z:\n    info=zipfile.ZipInfo(\"lab.py\",date_time=(2000,1,1,0,0,0))\n    info.compress_type=zipfile.ZIP_DEFLATED\n    z.writestr(info,src.read_bytes())\npayload=buffer.getvalue()\ndigest=hashlib.sha256(payload).hexdigest()\ndest=root/\"dist\"/f\"store-{digest[:12]}.zip\"\ndest.parent.mkdir(exist_ok=True)\ndest.write_bytes(payload)\nprint(f\"{dest.name} SHA256={digest}\")\n"
+      },
+      {
+        "name": "Dockerfile",
+        "code": "FROM python:3.12-slim\nWORKDIR /app\nCOPY 02-web-fundamentals/lab.py /app/lab.py\n# Demo binds localhost by default; inside container it must listen on all container interfaces.\nRUN sed -i 's/\"127.0.0.1\", 8080/\"0.0.0.0\", 8080/' /app/lab.py\nUSER 10001\nEXPOSE 8080\nCMD [\"python\", \"/app/lab.py\"]\n"
+      },
+      {
+        "name": "example-ci.yml",
+        "code": "# Copy to .github/workflows/programming-fundamentals.yml at repository root to activate.\nname: Programming Fundamentals\non:\n  pull_request:\n    paths: ['programming-fundamentals/**']\n  push:\n    paths: ['programming-fundamentals/**']\npermissions:\n  contents: read\njobs:\n  test-build:\n    runs-on: ubuntu-latest\n    defaults:\n      run:\n        working-directory: programming-fundamentals\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with:\n          python-version: '3.12'\n      - run: python -m unittest discover -s tests -v\n      - run: python 07-development-workflow/build.py\n      - uses: actions/upload-artifact@v4\n        with:\n          name: packops-store-${{ github.sha }}\n          path: programming-fundamentals/dist/*.zip\n"
+      }
+    ],
+    "slides": [
+      {
+        "number": 93,
+        "title": "Development\nWorkflow",
+        "body": "",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_divider_7"
+      },
+      {
+        "number": 94,
+        "title": "DEVELOPMENT WORKFLOW",
+        "body": "From code to production\n\nDevelopers collaborate in Git, test code and build versioned artifacts.\n\nCI/CD promotes tested artifacts through environments into production.\n\nGit\n\n→\n\nCI pipeline\n\n→\n\nDeployment",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_8"
+      },
+      {
+        "number": 95,
+        "title": "GIT & CODE REVIEW",
+        "body": "How do teams change code without chaos?\n\nBranches isolate work; pull requests allow review and automated checks.\n\nExample: Feature branch → PR → review → merge\n\nBranch\n\n→\n\nPR\n\n→\n\nMain",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_19"
+      },
+      {
+        "number": 96,
+        "title": "TEST, BUILD & ARTIFACT",
+        "body": "How do we ship the same version we tested?\n\nTests validate behavior; build creates an immutable versioned artifact.\n\nExample: Commit → tests → container image tag\n\nCommit\n\n→\n\nBuild\n\n→\n\nImage",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_20"
+      },
+      {
+        "number": 97,
+        "title": "CI/CD & DEPLOYMENT",
+        "body": "How does a commit become a running release?\n\nCI automates checks and builds; CD promotes tested artifacts into environments.\n\nExample: Push → pipeline → registry → staging → production\n\nGit\n\n→\n\nPipeline\n\n→\n\nProd",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_21"
+      },
+      {
+        "number": 98,
+        "title": "DEPLOYMENT CHOICES",
+        "body": "VMs, containers or Kubernetes?\n\nVM: full OS isolation and familiar operations.\n\nContainer: portable app packaging and process isolation.\n\nKubernetes: scheduling and orchestration at operational cost.\n\nChoose the simplest platform meeting reliability needs.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_14"
+      },
+      {
+        "number": 99,
+        "title": "DEPLOYMENT COMPARISON",
+        "body": "Select the simplest platform that meets reliability requirements\n\nPlatform | Advantage | Cost / complexity\nVirtual machine | Full OS isolation | Provisioning and patching\nContainer | Portable application image | Runtime, storage, network\nKubernetes | Scheduling and orchestration | Control plane and operations\nManaged platform | Less infrastructure work | Provider limits and pricing",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_7"
+      },
+      {
+        "number": 100,
+        "title": "Release strategies",
+        "body": "How do we deploy with less risk?\n\nRolling update: replace replicas gradually; old and new versions may coexist.\n\nBlue-green: switch traffic between two environments; extra capacity required.\n\nCanary: expose a small part of traffic to a new version while monitoring.\n\nRollback may require database compatibility and a known-good artifact.",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_release"
+      }
+    ]
+  },
+  {
+    "id": "capstone",
+    "folder": "08-capstone",
+    "title": "پروژه نهایی PackStore",
+    "why": "تمام هفت فصل را در فروشگاه آموزشی فرضی PackStore ترکیب کن. هیچ پرداخت یا ایمیل واقعی ارسال نکن.",
+    "concepts": [
+      [
+        "مرحله ۱ | Runtime (۱۰ امتیاز)",
+        "APP_PORT، DB_URL، lockfile، startup و Health endpoint؛ README قابل اجرا."
+      ],
+      [
+        "مرحله ۲ | Web (۲۰)",
+        "GET /products، POST /orders، GET /orders/:id. کاربر فقط سفارش خودش را ببیند؛ 400/401/403/404/201 را تست کن."
+      ],
+      [
+        "مرحله ۳ | Database (۲۰)",
+        "PK/FK/UNIQUE، رزرو اتمیک، کلید Idempotency؛ Backup و Restore."
+      ],
+      [
+        "مرحله ۴ | Cache (۱۰)",
+        "Cache-aside، TTL/invalidation روی Update و خطای DB/Redis."
+      ],
+      [
+        "مرحله ۵ | Messaging (۱۵)",
+        "order.created، Consumer اعلان ساختگی، Retry/Backoff و DLQ؛ Deduplication پایدار."
+      ],
+      [
+        "مرحله ۶ | Architecture (۱۵)",
+        "نمودار Edge/API/DB/Cache/Broker/Worker؛ Readiness و Request ID؛ latency/errors/queue depth."
+      ],
+      [
+        "مرحله ۷ | Delivery (۱۰)",
+        "Branch/PR، Unit/Integration tests، Image نسخه‌دار، Deploy محلی و Rollback runbook. Secret واقعی وارد Git نشود."
+      ]
+    ],
+    "commands": "# پس از ساخت پروژه\npython3 -m unittest discover -s tests -v\n# README, architecture.md, migrations, tests, runbook",
+    "outcome": "جمع ۱۰۰ امتیاز؛ هدف ساخت یک سیستم قابل اجرا و توضیح‌پذیر است، نه انتخاب فناوری محبوب.",
+    "exercises": [
+      "README اجرای قابل تکرار، Architecture Diagram، Schema/Migrations، گزارش Test و Log/Trace پاکسازی‌شده، Build Configuration و Runbook آماده کن.",
+      "نتایج هر مرحله را با شواهد واقعی و امتیازهای بالا ارزیابی کن."
+    ],
+    "accept": "همهٔ مسیرها با داده ساختگی، خطاها و بازیابی آزمایش شوند.",
+    "sources": [],
+    "slides": [
+      {
+        "number": 101,
+        "title": "CAPSTONE / END-TO-END STORE",
+        "body": "CHAPTER 07  /  DEVELOPMENT WORKFLOW\n\nEND-TO-END STORE\n\nPACKTERM  /  PROGRAMMING FUNDAMENTALS\n\n101\n\nHow do all seven foundations connect?\n\nA browser calls the store API through the edge.\n\nPostgreSQL persists orders; Redis caches; RabbitMQ distributes work.\n\nCI/CD delivers a versioned artifact. Observability tracks production behavior.\n\nONLINE STORE: PRODUCTION TOPOLOGY\n\nBrowser / CDN\n\n↓\n\nStore API\n\n↙              ↓              ↘\n\nPostgres\n\nRedis\n\nRabbitMQ",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_22"
+      },
+      {
+        "number": 102,
+        "title": "Further reading",
+        "body": "Designing Data-Intensive Applications, 2nd edition\n\nMartin Kleppmann and Chris Riccomini. Deeper reading on databases, messaging and architecture. Intermediate to advanced.\n\nWeb Fundamentals: MDN HTTP documentation\n\nJWT: IETF RFC 7519\n\nCache-aside: Redis documentation\n\nMessaging: RabbitMQ tutorials\n\nDatabases: PostgreSQL tutorial",
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_reading"
+      }
+    ]
+  }
+]

@@ -1,0 +1,6 @@
+*
+!app.py
+!bank.json
+!static/
+!static/**
+!lessons.json

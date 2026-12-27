@@ -1,0 +1,171 @@
+"""Local-only PackOps Lab. No untrusted code execution."""
+import hashlib, http.cookies, json, os, re, secrets, sqlite3, threading, time
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).parent
+DB = Path(os.environ.get("LAB_DB", "/data/lab.sqlite"))
+BANK = json.loads((ROOT / "bank.json").read_text())
+CHAPTERS = {c["id"]: c for c in BANK}
+LESSONS = {c["id"]:c for c in json.loads((ROOT / "lessons.json").read_text())}
+HOSTS = {"127.0.0.1:8088", "localhost:8088"}
+ASSETS = {"/static/course-labs.zip": ("course-labs.zip", "application/zip"), "/static/logo.png": ("logo.png", "image/png"), "/": ("learn.html", "text/html; charset=utf-8"), "/learn": ("learn.html", "text/html; charset=utf-8"), "/practice": ("index.html", "text/html; charset=utf-8"), "/static/learn.js": ("learn.js", "text/javascript; charset=utf-8"), "/static/learn.css": ("learn.css", "text/css; charset=utf-8"), "/static/learn-scenes.json": ("learn-scenes.json", "application/json; charset=utf-8"), "/static/style.css": ("style.css", "text/css; charset=utf-8"), "/static/app.js": ("app.js", "text/javascript; charset=utf-8"), "/static/Vazirmatn-Regular.woff2": ("Vazirmatn-Regular.woff2", "font/woff2")}
+CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
+@contextmanager
+def db():
+    connection = sqlite3.connect(DB, timeout=5)
+    connection.row_factory = sqlite3.Row
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
+
+def init():
+    DB.parent.mkdir(parents=True, exist_ok=True)
+    with db() as c:
+        c.execute("PRAGMA journal_mode=WAL")
+        c.execute("""CREATE TABLE IF NOT EXISTS attempts (
+           id TEXT PRIMARY KEY, owner TEXT NOT NULL, chapter TEXT NOT NULL,
+           mode TEXT NOT NULL, started INTEGER NOT NULL, deadline INTEGER,
+           finished INTEGER, score INTEGER, answers TEXT, result TEXT)""")
+        c.execute("CREATE INDEX IF NOT EXISTS attempts_owner ON attempts(owner, started)")
+
+def public_chapter(c):
+    return {k: v for k,v in c.items() if k != "questions"} | {"count": len(c["questions"])}
+
+def public_questions(chapter):
+    return [{k:v for k,v in q.items() if k not in ("answer", "explanation")} for q in CHAPTERS[chapter]["questions"]]
+
+def grade(chapter, answers):
+    questions = CHAPTERS[chapter]["questions"]
+    if not isinstance(answers, list) or len(answers) != len(questions):
+        raise ValueError("Invalid answer count")
+    result = []
+    for q,a in zip(questions, answers):
+        if a is not None and (type(a) is not int or not 0 <= a < len(q["options"])):
+            raise ValueError("Invalid option")
+        result.append({"selected":a,"correct":q["answer"],"ok":a==q["answer"],"explanation":q["explanation"],"prompt":q["prompt"],"options":q["options"]})
+    score = round(100*sum(r["ok"] for r in result)/len(result))
+    return {"score":score,"correct":sum(r["ok"] for r in result),"total":len(result),"review":result}
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "PackOpsLab"
+    sys_version = ""
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(10)
+    def log_message(self, fmt, *args):
+        # Do not log request query strings, cookies or answer bodies.
+        print("request", self.command, args[1] if len(args)>1 else "", flush=True)
+    def reply(self, status, body, ctype, cookie=None):
+        self.send_response(status)
+        self.send_header("Content-Type",ctype)
+        self.send_header("Content-Length",str(len(body)))
+        self.send_header("Cache-Control","no-store")
+        self.send_header("Content-Security-Policy",CSP)
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.send_header("X-Frame-Options","DENY")
+        self.send_header("Referrer-Policy","no-referrer")
+        self.send_header("Permissions-Policy","camera=(), microphone=(), geolocation=()")
+        if cookie:
+            self.send_header("Set-Cookie",f"packops_lab={cookie}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000")
+        self.end_headers()
+        self.wfile.write(body)
+    def json(self,status,data,cookie=None):
+        self.reply(status,json.dumps(data,ensure_ascii=False).encode(),"application/json; charset=utf-8",cookie)
+    def error(self,status,message):
+        self.json(status,{"error":message})
+    def owner(self):
+        try:
+            jar=http.cookies.SimpleCookie(self.headers.get("Cookie",""))
+            token=jar["packops_lab"].value
+            if re.fullmatch(r"[A-Za-z0-9_-]{43}",token):
+                return hashlib.sha256(token.encode()).hexdigest(),None
+        except (KeyError,http.cookies.CookieError): pass
+        token=secrets.token_urlsafe(32)
+        return hashlib.sha256(token.encode()).hexdigest(),token
+    def host_ok(self):
+        return self.headers.get("Host") in HOSTS
+    def do_GET(self):
+        path=urlsplit(self.path).path
+        if path=="/healthz":
+            with db() as c: c.execute("SELECT 1")
+            return self.json(200,{"status":"ok"})
+        if not self.host_ok(): return self.error(403,"Local access only")
+        if path in ASSETS:
+            name,ctype=ASSETS[path]
+            return self.reply(200,(ROOT/"static"/name).read_bytes(),ctype)
+        if path.startswith("/api/lessons/") and path.removeprefix("/api/lessons/") in LESSONS:
+            return self.json(200,LESSONS[path.removeprefix("/api/lessons/")])
+        owner,cookie=self.owner()
+        if path=="/api/chapters":
+            return self.json(200,[public_chapter(c) for c in BANK],cookie)
+        if path=="/api/history":
+            with db() as c:
+                rows=c.execute("SELECT chapter,mode,score,finished FROM attempts WHERE owner=? AND finished IS NOT NULL ORDER BY finished DESC LIMIT 100",(owner,)).fetchall()
+            return self.json(200,[dict(r) for r in rows],cookie)
+        return self.error(404,"Not found")
+    def do_POST(self):
+        if not self.host_ok() or self.headers.get("Origin")!="http://"+self.headers.get("Host",""):
+            return self.error(403,"Origin not allowed")
+        if self.headers.get("Transfer-Encoding") or self.headers.get("Content-Type","").split(";")[0]!="application/json":
+            return self.error(415,"Expected JSON")
+        try:
+            length=int(self.headers.get("Content-Length","0"))
+            if not 0<length<=16384: return self.error(413,"Request too large")
+            data=json.loads(self.rfile.read(length))
+            if not isinstance(data,dict): raise ValueError("Expected object")
+        except (ValueError,UnicodeDecodeError): return self.error(400,"Invalid JSON")
+        owner,cookie=self.owner()
+        path=urlsplit(self.path).path
+        now=int(time.time())
+        try:
+            if path=="/api/start":
+                chapter=data.get("chapter");mode=data.get("mode")
+                if not isinstance(chapter,str) or chapter not in CHAPTERS or mode not in ("practice","exam"):
+                    return self.error(400,"Invalid chapter or mode")
+                attempt=secrets.token_hex(16)
+                deadline=now+300 if mode=="exam" else None
+                with db() as c:
+                    count=c.execute("SELECT count(*) FROM attempts WHERE owner=? AND started>?",(owner,now-3600)).fetchone()[0]
+                    if count>=60: return self.error(429,"Limit reached; try later")
+                    c.execute("INSERT INTO attempts(id,owner,chapter,mode,started,deadline) VALUES(?,?,?,?,?,?)",(attempt,owner,chapter,mode,now,deadline))
+                return self.json(201,{"id":attempt,"questions":public_questions(chapter),"deadline":deadline,"serverTime":now},cookie)
+            if path=="/api/submit":
+                attempt=data.get("id")
+                if not isinstance(attempt,str) or not re.fullmatch(r"[0-9a-f]{32}",attempt): return self.error(400,"Invalid attempt")
+                with db() as c:
+                    c.execute("BEGIN IMMEDIATE")
+                    row=c.execute("SELECT * FROM attempts WHERE id=? AND owner=?",(attempt,owner)).fetchone()
+                    if not row: return self.error(404,"Attempt not found")
+                    if row["finished"]: return self.json(200,json.loads(row["result"]))
+                    if row["deadline"] and now>row["deadline"]+2: return self.error(409,"Exam time expired")
+                    result=grade(row["chapter"],data.get("answers"))
+                    c.execute("UPDATE attempts SET finished=?,score=?,answers=?,result=? WHERE id=?",(now,result["score"],json.dumps(data["answers"]),json.dumps(result,ensure_ascii=False),attempt))
+                return self.json(200,result)
+            return self.error(404,"Not found")
+        except (ValueError,TypeError):
+            return self.error(400,"Invalid answer")
+        except sqlite3.Error:
+            return self.error(503,"Database busy; retry")
+
+class BoundedServer(ThreadingHTTPServer):
+    daemon_threads=True
+    slots=threading.BoundedSemaphore(32)
+    def process_request(self,request,address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request);return
+        try: super().process_request(request,address)
+        except Exception:
+            self.slots.release();raise
+    def process_request_thread(self,request,address):
+        try: super().process_request_thread(request,address)
+        finally: self.slots.release()
+
+if __name__=="__main__":
+    init()
+    BoundedServer(("0.0.0.0",8000),Handler).serve_forever()

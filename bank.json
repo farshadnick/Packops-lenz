@@ -1,0 +1,401 @@
+[
+  {
+    "id": "software",
+    "title": "مبانی نرم‌افزار",
+    "en": "Software Fundamentals",
+    "description": "از Source Code تا Runtime؛ نوع داده، خطا و ساخت برنامه.",
+    "scenario": "تیم شما باید سرویس ثبت‌نام را از کد به یک برنامه قابل اجرا تبدیل کند.",
+    "questions": [
+      {
+        "id": "software-1",
+        "prompt": "دستور go build معمولاً چه خروجی تولید می‌کند؟",
+        "options": [
+          "کد TypeScript",
+          "باینری بومی برای معماری هدف",
+          "صف پیام",
+          "فایل CSS"
+        ],
+        "answer": 1,
+        "explanation": "Go معمولاً پیش از اجرا به کد ماشین تبدیل می‌شود (AOT)."
+      },
+      {
+        "id": "software-2",
+        "prompt": "فایل .class جاوا شامل چیست؟",
+        "options": [
+          "Bytecode برای JVM",
+          "سورس JavaScript",
+          "تنظیمات NGINX",
+          "داده SQL"
+        ],
+        "answer": 0,
+        "explanation": "javac کد جاوا را به bytecode تبدیل می‌کند؛ JVM آن را اجرا می‌کند."
+      },
+      {
+        "id": "software-3",
+        "prompt": "JIT چه زمانی بهینه‌سازی و کامپایل می‌کند؟",
+        "options": [
+          "قبل از نوشتن کد",
+          "هنگام نصب DNS",
+          "در زمان اجرا، برای مسیرهای پرتکرار",
+          "فقط هنگام تست واحد"
+        ],
+        "answer": 2,
+        "explanation": "JIT با اطلاعات زمان اجرا بخش‌های پرتکرار را به کد ماشین تبدیل می‌کند."
+      },
+      {
+        "id": "software-4",
+        "prompt": "TypeScript به JavaScript تبدیل می‌شود. نام این عملیات چیست؟",
+        "options": [
+          "Caching",
+          "Serialization",
+          "Linking",
+          "Transpilation"
+        ],
+        "answer": 3,
+        "explanation": "Transpile یعنی تبدیل سورس به سورس؛ خروجی الزاماً کد ماشین نیست."
+      }
+    ]
+  },
+  {
+    "id": "web",
+    "title": "مبانی وب",
+    "en": "Web Fundamentals",
+    "description": "HTTP، REST، JSON، Session و وضعیت پاسخ.",
+    "scenario": "مرورگر هنرجو می‌خواهد یک تلاش جدید برای آزمون ثبت کند.",
+    "questions": [
+      {
+        "id": "web-1",
+        "prompt": "برای ساخت یک attempt جدید کدام درخواست مناسب‌تر است؟",
+        "options": [
+          "GET /api/attempts",
+          "DELETE /api/attempts",
+          "POST /api/attempts",
+          "OPTIONS /api/attempts"
+        ],
+        "answer": 2,
+        "explanation": "POST برای ایجاد یک منبع جدید یا اجرای یک عملیات مناسب است."
+      },
+      {
+        "id": "web-2",
+        "prompt": "API درخواست تصحیح را پذیرفته اما کار هنوز تمام نشده است. چه وضعیت HTTP مناسب است؟",
+        "options": [
+          "202 Accepted",
+          "404 Not Found",
+          "500 Internal Server Error",
+          "301 Moved Permanently"
+        ],
+        "answer": 0,
+        "explanation": "202 نشان می‌دهد درخواست برای پردازش پذیرفته شده اما نتیجه هنوز آماده نیست."
+      },
+      {
+        "id": "web-3",
+        "prompt": "کوکی HttpOnly چه کمکی می‌کند؟",
+        "options": [
+          "رمزنگاری کل دیتابیس",
+          "پنهان کردن کوکی از JavaScript صفحه",
+          "جلوگیری قطعی از تمام XSS",
+          "تغییر روش HTTP"
+        ],
+        "answer": 1,
+        "explanation": "HttpOnly خواندن کوکی با JavaScript را محدود می‌کند؛ جایگزین دفاع XSS نیست."
+      },
+      {
+        "id": "web-4",
+        "prompt": "برای بدنه JSON چه Content-Type مناسب است؟",
+        "options": [
+          "text/css",
+          "image/png",
+          "application/octet-stream",
+          "application/json"
+        ],
+        "answer": 3,
+        "explanation": "Content-Type به گیرنده می‌گوید چگونه بدنه را تفسیر کند."
+      }
+    ]
+  },
+  {
+    "id": "database",
+    "title": "پایگاه داده",
+    "en": "Databases",
+    "description": "مدل رابطه‌ای، Index، ACID و Query.",
+    "scenario": "نمرات هنرجوها باید پایدار بماند و هر تلاش به صاحب خودش مربوط باشد.",
+    "questions": [
+      {
+        "id": "database-1",
+        "prompt": "برای تضمین ارتباط attempt با user کدام سازوکار مناسب است؟",
+        "options": [
+          "TTL",
+          "Foreign Key",
+          "CDN",
+          "Compression"
+        ],
+        "answer": 1,
+        "explanation": "Foreign Key صحت ارجاع به رکورد دیگر را کنترل می‌کند."
+      },
+      {
+        "id": "database-2",
+        "prompt": "در یک تراکنش، ثبت پاسخ و نمره باید هر دو انجام شوند یا هیچ‌کدام. کدام خاصیت؟",
+        "options": [
+          "Availability",
+          "Durability",
+          "Atomicity",
+          "Sharding"
+        ],
+        "answer": 2,
+        "explanation": "Atomicity تضمین همه یا هیچ‌بودن عملیات تراکنش است."
+      },
+      {
+        "id": "database-3",
+        "prompt": "برای جست‌وجوی پرتکرار تلاش‌ها براساس user_id معمولاً چه کاری انجام می‌دهیم؟",
+        "options": [
+          "Index روی user_id",
+          "حذف جدول",
+          "افزایش TTL",
+          "تبدیل Query به HTML"
+        ],
+        "answer": 0,
+        "explanation": "Index می‌تواند خواندن را سریع‌تر کند اما هزینه نوشتن و فضای ذخیره دارد."
+      },
+      {
+        "id": "database-4",
+        "prompt": "کدام روش از SQL Injection در پارامتر ورودی جلوگیری می‌کند؟",
+        "options": [
+          "تغییر رنگ فرم",
+          "پنهان کردن URL",
+          "افزودن Timeout",
+          "Parameterized Query"
+        ],
+        "answer": 3,
+        "explanation": "پارامترها را جدا از دستور SQL به درایور بده؛ رشته‌سازی مستقیم خطرناک است."
+      }
+    ]
+  },
+  {
+    "id": "cache",
+    "title": "کش",
+    "en": "Caching",
+    "description": "Cache-aside، Hit/Miss، TTL و Invalidation.",
+    "scenario": "کاتالوگ سؤال‌ها زیاد خوانده می‌شود و لازم نیست هر بار محاسبه شود.",
+    "questions": [
+      {
+        "id": "cache-1",
+        "prompt": "با Cache Miss در الگوی Cache-aside چه می‌کنیم؟",
+        "options": [
+          "دیتابیس را حذف می‌کنیم",
+          "همیشه خطای 500 می‌دهیم",
+          "از منبع اصلی می‌خوانیم و کش را به‌روزرسانی می‌کنیم",
+          "TTL را صفر می‌کنیم"
+        ],
+        "answer": 2,
+        "explanation": "در Cache-aside پس از miss داده از منبع معتبر خوانده و در کش ذخیره می‌شود."
+      },
+      {
+        "id": "cache-2",
+        "prompt": "TTL چه چیزی را مشخص می‌کند؟",
+        "options": [
+          "مدت اعتبار داده کش",
+          "نوع CPU",
+          "تعداد کاربر",
+          "پورت دیتابیس"
+        ],
+        "answer": 0,
+        "explanation": "TTL مدت اعتبار ورودی کش است؛ پس از انقضا باید دوباره بارگیری شود."
+      },
+      {
+        "id": "cache-3",
+        "prompt": "اگر سؤال در دیتابیس تغییر کند اما کش قدیمی بماند، راه مناسب چیست؟",
+        "options": [
+          "بستن مرورگر",
+          "Invalidation یا TTL متناسب",
+          "افزایش اندازه فونت",
+          "تغییر JSON به XML"
+        ],
+        "answer": 1,
+        "explanation": "Invalidate کردن کش پس از تغییر، احتمال ارائه داده کهنه را کم می‌کند."
+      },
+      {
+        "id": "cache-4",
+        "prompt": "اگر Redis خاموش شود و فقط نقش کش داشته باشد، داده اصلی باید کجا بماند؟",
+        "options": [
+          "Browser CSS",
+          "متغیر موقتی Worker",
+          "در صف پیام",
+          "دیتابیس پایدار"
+        ],
+        "answer": 3,
+        "explanation": "کش نباید تنها منبع حقیقت داده مهم باشد."
+      }
+    ]
+  },
+  {
+    "id": "messaging",
+    "title": "پیام‌رسانی",
+    "en": "Messaging",
+    "description": "Queue، ACK، Retry، Idempotency و DLQ.",
+    "scenario": "تصحیح یک تمرین سنگین است؛ API نباید مرورگر را منتظر نگه دارد.",
+    "questions": [
+      {
+        "id": "messaging-1",
+        "prompt": "برای پردازش غیرهمزمان تعداد زیادی تصحیح کدام ابزار مناسب است؟",
+        "options": [
+          "RabbitMQ",
+          "HTML",
+          "DNS",
+          "CSS"
+        ],
+        "answer": 0,
+        "explanation": "RabbitMQ صف کار میان تولیدکننده و مصرف‌کننده فراهم می‌کند."
+      },
+      {
+        "id": "messaging-2",
+        "prompt": "Worker پس از ثبت موفق نتیجه چه کاری انجام می‌دهد؟",
+        "options": [
+          "خاموش کردن دیتابیس",
+          "ACK پیام",
+          "حذف کل صف",
+          "برگرداندن 404"
+        ],
+        "answer": 1,
+        "explanation": "ACK بعد از پردازش موفق به Broker می‌گوید پیام تکمیل شده است."
+      },
+      {
+        "id": "messaging-3",
+        "prompt": "اگر پیام دوباره تحویل شود، چه ویژگی از ثبت دوباره نمره جلوگیری می‌کند؟",
+        "options": [
+          "Latency",
+          "Compression",
+          "Idempotency",
+          "Round Robin"
+        ],
+        "answer": 2,
+        "explanation": "Idempotency یعنی تکرار عملیات یک اثر قابل قبول یکسان داشته باشد."
+      },
+      {
+        "id": "messaging-4",
+        "prompt": "پیامی چند بار ناموفق است. پس از Retry محدود چه کنیم؟",
+        "options": [
+          "بی‌نهایت تکرار کنیم",
+          "نمره تصادفی بدهیم",
+          "همه پیام‌ها را پاک کنیم",
+          "به Dead Letter Queue بفرستیم"
+        ],
+        "answer": 3,
+        "explanation": "DLQ پیام‌های ناموفق را برای بررسی جدا می‌کند."
+      }
+    ]
+  },
+  {
+    "id": "architecture",
+    "title": "معماری سیستم",
+    "en": "System Architecture",
+    "description": "Reverse Proxy، Monolith، Worker، Metrics و Scaling.",
+    "scenario": "تعداد هنرجویان بیشتر شده و زمان انتظار تصحیح بالا رفته است.",
+    "questions": [
+      {
+        "id": "architecture-1",
+        "prompt": "NGINX جلوی Go/Python API چه نقشی می‌تواند داشته باشد؟",
+        "options": [
+          "SQL Index",
+          "Reverse Proxy",
+          "Garbage Collector",
+          "Compiler"
+        ],
+        "answer": 1,
+        "explanation": "Reverse Proxy درخواست‌ها را به سرویس‌های داخلی هدایت می‌کند."
+      },
+      {
+        "id": "architecture-2",
+        "prompt": "برای نسخه کوچک و تازه پلتفرم کدام نقطه شروع منطقی‌تر است؟",
+        "options": [
+          "صد Microservice از روز اول",
+          "فقط Kubernetes بدون برنامه",
+          "Monolith ماژولار و جداسازی گلوگاه در زمان نیاز",
+          "چند دیتابیس بدون دلیل"
+        ],
+        "answer": 2,
+        "explanation": "سادگی هزینه عملیات را کم می‌کند؛ سرویس مستقل وقتی ارزش دارد که نیاز واقعی باشد."
+      },
+      {
+        "id": "architecture-3",
+        "prompt": "صف تصحیح در حال رشد است ولی API سالم است. کدام تغییر مستقیم‌تر است؟",
+        "options": [
+          "افزایش Worker با توجه به ظرفیت DB",
+          "تغییر فونت",
+          "حذف Health Check",
+          "افزایش TTL همه رکوردها"
+        ],
+        "answer": 0,
+        "explanation": "اندازه Worker Pool را براساس backlog، زمان پردازش و ظرفیت وابستگی‌ها تنظیم می‌کنیم."
+      },
+      {
+        "id": "architecture-4",
+        "prompt": "برای فهم دلیل کندی یک درخواست در چند سرویس از چه چیزی کمک می‌گیریم؟",
+        "options": [
+          "فقط CSS",
+          "فقط نام Container",
+          "فقط نسخه Git",
+          "Distributed Tracing همراه Logs و Metrics"
+        ],
+        "answer": 3,
+        "explanation": "Tracing مسیر درخواست را میان سرویس‌ها نمایش می‌دهد."
+      }
+    ]
+  },
+  {
+    "id": "workflow",
+    "title": "فرایند توسعه",
+    "en": "Development Workflow",
+    "description": "Git، Test، Build، Artifact و Deployment.",
+    "scenario": "یک اصلاح در سرویس نمره‌دهی باید بدون شکستن محیط عملی منتشر شود.",
+    "questions": [
+      {
+        "id": "workflow-1",
+        "prompt": "هدف اصلی CI بعد از commit چیست؟",
+        "options": [
+          "تست و Build قابل تکرار",
+          "تغییر رمز تمام کاربران",
+          "اجرای دستی همه سرورها",
+          "حذف تاریخچه Git"
+        ],
+        "answer": 0,
+        "explanation": "CI تغییرات را با تست و ساخت خودکار بررسی می‌کند."
+      },
+      {
+        "id": "workflow-2",
+        "prompt": "برای اجرای دقیق نسخه تست‌شده در محیط بعد بهتر است چه چیزی منتقل شود؟",
+        "options": [
+          "عبارت latest بدون شناسه",
+          "Artifact/Container Image با digest مشخص",
+          "فقط screenshot",
+          "فقط سورس بدون dependency"
+        ],
+        "answer": 1,
+        "explanation": "Artifact تغییرناپذیر و شناسه مشخص امکان تکرارپذیری و rollback را بهتر می‌کند."
+      },
+      {
+        "id": "workflow-3",
+        "prompt": "در Canary Deployment چه اتفاقی می‌افتد؟",
+        "options": [
+          "کل ترافیک فوراً قطع می‌شود",
+          "دیتابیس پاک می‌شود",
+          "ابتدا بخش کوچکی از ترافیک نسخه جدید را می‌بیند",
+          "همه تست‌ها حذف می‌شوند"
+        ],
+        "answer": 2,
+        "explanation": "Canary نسخه را تدریجی عرضه می‌کند و پیش از گسترش، سلامت کنترل می‌شود."
+      },
+      {
+        "id": "workflow-4",
+        "prompt": "کدام فایل نباید به Git اضافه شود؟",
+        "options": [
+          "README.md",
+          "Dockerfile",
+          "تست واحد",
+          "فایل حاوی Secret واقعی"
+        ],
+        "answer": 3,
+        "explanation": "Secret واقعی باید خارج از Git، با دسترسی محدود و قابل چرخش نگهداری شود."
+      }
+    ]
+  }
+]
