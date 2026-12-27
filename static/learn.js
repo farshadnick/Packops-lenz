@@ -162,41 +162,95 @@ $('pause-motion').onclick=()=>{const svg=$('scene-svg');flowPaused=!flowPaused;$
 document.addEventListener('visibilitychange',()=>{const svg=$('scene-svg');if(document.hidden){svg.pauseAnimations();stopFlow();pauseCode();cancelTraffic()}else if(!flowPaused&&lessons.length){svg.unpauseAnimations();updateFlowStatus()}});
 reduce.addEventListener('change',()=>{if(lessons.length)draw(lessons[li].steps[si])});
 
-// Bounded, original traffic simulation; no server or network is contacted.
-let traffic={mode:'local',up:[true,true,true],sessions:[false,false,false],shared:false,next:0,count:0,ok:0,bad:0,log:[]},trafficTimer=null;
-function cancelTraffic(){if(trafficTimer!==null){clearTimeout(trafficTimer);trafficTimer=null;$('traffic-send').disabled=false;paintTraffic();}}
-function resetTraffic(){cancelTraffic();traffic={mode:$('session-mode').value,up:[true,true,true],sessions:[false,false,false],shared:false,next:0,count:0,ok:0,bad:0,log:[]};$('traffic-fail').textContent='خاموش کردن API-1';paintTraffic();}
-function paintTraffic(active=-1,phase=''){
- const board=$('traffic-board');board.replaceChildren();const source=el('div','Browser → Load Balancer','traffic-source');board.append(source);
- const routes=sv('svg',{viewBox:'0 0 600 56',preserveAspectRatio:'none',class:'traffic-routes','aria-hidden':'true'},board);
- traffic.up.forEach((up,i)=>{const end=100+i*200,d=`M 300 0 C 300 24, ${end} 24, ${end} 56`;
- sv('path',{d,class:'traffic-route'+(up?'':' off')+(active===i?' selected':'')},routes);
- if(active===i&&(phase.startsWith('GET')||phase.startsWith('POST'))){
- if(!reduce.matches){const dot=sv('circle',{r:5,fill:'#e7bd65'},routes);sv('animateMotion',{path:d,dur:'.62s',fill:'freeze'},dot)}
- }
+// A controlled comparison: the same browser action is applied independently to each architecture.
+// All model state stays in the browser; this is not a real service or authentication system.
+const strategies=[
+ {id:'local',title:'Session در حافظه',en:'IN-MEMORY',description:'توزیع Round Robin؛ حافظهٔ هر API مستقل است.',tone:'local'},
+ {id:'sticky',title:'مسیریابی چسبنده',en:'STICKY SESSION',description:'کاربر به یک API متصل می‌ماند؛ خرابی همان سرور مهم است.',tone:'sticky'},
+ {id:'shared',title:'Session مشترک',en:'REDIS STORE',description:'هر API می‌تواند شناسهٔ Session را از Redis بخواند.',tone:'shared'}
+];
+const newStrategy=meta=>({...meta,sessions:[false,false,false],shared:false,next:0,pinned:null,ok:0,bad:0,log:[],last:null});
+let traffic={up:[true,true,true],store:true,count:0,models:strategies.map(newStrategy)},trafficTimer=null,pendingTraffic=null;
+function setTrafficButtons(busy){
+ for(const id of ['traffic-send','traffic-login','traffic-fail','traffic-store'])$(id).disabled=busy;
+}
+function cancelTraffic(){if(trafficTimer!==null){clearTimeout(trafficTimer);trafficTimer=null;pendingTraffic=null;setTrafficButtons(false);paintTraffic()}}
+function resetTraffic(){
+ cancelTraffic();traffic={up:[true,true,true],store:true,count:0,models:strategies.map(newStrategy)};
+ $('traffic-fail').textContent='خاموش کردن API-1';$('traffic-store').textContent='قطع Redis';setTrafficButtons(false);paintTraffic();
+}
+function chooseReplica(model){
+ const available=traffic.up.map((x,i)=>x?i:-1).filter(i=>i>=0);
+ if(!available.length)return -1;
+ if(model.id==='sticky'&&model.pinned!==null&&traffic.up[model.pinned])return model.pinned;
+ const target=available.find(i=>i>=model.next)??available[0];return target;
+}
+function resultFor(model,target,login){
+ if(target===-1)return {ok:false,status:503,reason:'هیچ API سالمی در دسترس نیست'};
+ if(model.id==='shared'&&!traffic.store)return {ok:false,status:503,reason:'Redis پاسخ نمی‌دهد'};
+ if(login)return {ok:true,status:200,reason:'Session ایجاد شد'};
+ if(model.id==='shared'?model.shared:model.sessions[target])return {ok:true,status:200,reason:'Session پیدا شد'};
+ return {ok:false,status:401,reason:'Session در این مسیر وجود ندارد'};
+}
+function routeShape(svg,d,active,off=false,store=false){
+ sv('path',{d,class:'comparison-route'+(active?' live':'')+(off?' off':'')+(store?' store-route':'')},svg);
+ if(active&&pendingTraffic&&!reduce.matches){const dot=sv('circle',{r:5,fill:store?'#81d5b1':'#e7bd65',stroke:'#fff','stroke-width':.8},svg);sv('animateMotion',{path:d,dur:store?'.36s':'.38s',begin:store?'.38s':'0s',fill:'freeze'},dot)}
+}
+function drawStrategy(model,target,phase){
+ const panel=el('article','','comparison-panel '+model.tone);
+ const head=el('div','','comparison-head');head.append(el('span',model.en,'strategy-label'),el('h3',model.title),el('p',model.description));panel.append(head);
+ const scene=el('div','','comparison-scene');const svg=sv('svg',{viewBox:'0 0 300 230',class:'comparison-diagram',role:'img','aria-label':model.en+' - '+(target===null?'آماده':target<0?'بدون سرور':'API-'+(target+1))},scene);
+ // Original flat topology: common entry point, fan-out and optional shared store.
+ routeShape(svg,'M 150 43 L 150 74',target!==null&&target>=0);
+ const xs=[50,150,250];
+ xs.forEach((x,i)=>{
+  routeShape(svg,`M 150 104 C 150 122 ${x} 122 ${x} 146`,target===i,!traffic.up[i]||model.id==='sticky'&&model.pinned!==null&&model.pinned!==i);
+  if(model.id==='shared')routeShape(svg,`M ${x} 189 C ${x} 208 150 201 150 213`,target===i&&traffic.store,!traffic.store,true);
  });
- const nodes=el('div','','traffic-nodes');
- traffic.up.forEach((up,i)=>{const card=el('div','','traffic-node'+(up?'':' down')+(i===active?' active':''));card.append(el('strong','API-'+(i+1)),el('span',up?'HEALTHY':'DOWN','node-state'),el('span',traffic.sessions[i]?'session ✓':'session —','node-session'));if(i===active&&phase)card.append(el('span',phase,'travelling-packet'));nodes.append(card)});board.append(nodes);
- if(traffic.mode==='shared')board.append(el('div',traffic.shared?'Shared store · session ✓':'Shared store · session —','shared-store'));
- $('traffic-result').textContent='موفق: '+fa(traffic.ok)+' · ناموفق: '+fa(traffic.bad)+(traffic.count?' · درخواست '+fa(traffic.count):' · اولین درخواست، ورود است.');
- const log=$('traffic-log');log.replaceChildren();traffic.log.slice(-5).reverse().forEach(x=>log.append(el('div',x.text,x.ok?'event-ok':'event-bad')));
+ const browser=sv('g',{},svg);sv('rect',{x:111,y:12,width:78,height:31,rx:7,class:'cmp-node cmp-client'},browser);svgText(browser,'BROWSER',150,31,'cmp-caption');
+ const lb=sv('g',{},svg);sv('rect',{x:113,y:74,width:74,height:30,rx:6,class:'cmp-node'},lb);svgText(lb,'LB',150,93,'cmp-caption');
+ xs.forEach((x,i)=>{const up=traffic.up[i],active=target===i,g=sv('g',{class:'cmp-server'+(up?'':' dead')+(active?' selected':'')},svg);
+ sv('rect',{x:x-39,y:146,width:78,height:43,rx:6,class:'cmp-node'},g);
+ svgText(g,'API-'+(i+1),x,161,'cmp-caption');
+ const state=!up?'OFFLINE':model.id==='shared'?'stateless':model.sessions[i]?'session ✓':'empty';
+ svgText(g,state,x,178,'cmp-state'+(!up?' bad':model.sessions[i]?' good':''));
+ });
+ if(model.id==='shared'){const shared=sv('g',{class:traffic.store?'':'dead'},svg);sv('rect',{x:95,y:211,width:110,height:18,rx:5,class:'cmp-node cmp-store'},shared);svgText(shared,traffic.store?(model.shared?'REDIS · session ✓':'REDIS · empty'):'REDIS · OFFLINE',150,224,'cmp-state'+(traffic.store?' good':' bad'))}
+ else{svgText(svg,model.id==='sticky'?(model.pinned===null?'PIN: —':'PIN: API-'+(model.pinned+1)):'ISOLATED RAM',150,224,'cmp-state')}
+ scene.append(el('div',phase||'منتظر درخواست','cmp-phase'+(model.last&&phase===model.last.status+' '+model.last.reason?(model.last.ok?' good':' bad'):'')));panel.append(scene);
+ const numbers=el('div','','comparison-numbers');const pair=(label,count,cls)=>{const item=el('div','','comparison-stat');item.append(el('span',label),el('strong',fa(count),cls));return item};numbers.append(pair('موفق',model.ok,'good'),pair('ناموفق',model.bad,'bad'));panel.append(numbers);
+ const history=el('div','','comparison-history');history.setAttribute('aria-label','نتیجه ۱۲ درخواست اخیر');
+ model.log.forEach(entry=>{const box=el('span',fa(entry.n),'history-chip '+(entry.ok?'good':'bad'));box.title=entry.method+' → API-'+(entry.target+1)+' → '+entry.status+' · '+entry.reason;box.setAttribute('aria-label',box.title);history.append(box)});if(!model.log.length)history.append(el('span','هنوز درخواستی ارسال نشده','empty-history'));panel.append(history);
+ return panel;
 }
-function sendTraffic(){
- if(trafficTimer!==null)return;
- const available=traffic.up.map((x,i)=>x?i:-1).filter(i=>i>=0);if(!available.length)return;
- let index=traffic.mode==='sticky'&&traffic.up[0]?0:available.find(i=>i>=traffic.next)??available[0];traffic.next=(index+1)%traffic.up.length;
- const login=traffic.count===0,method=login?'POST /login':'GET /profile';
- $('traffic-send').disabled=true;paintTraffic(index,method);
- const finish=()=>{trafficTimer=null;traffic.count++;if(login){if(traffic.mode==='shared')traffic.shared=true;else traffic.sessions[index]=true}
- const ok=traffic.mode==='shared'?traffic.shared:traffic.sessions[index];
- if(ok)traffic.ok++;else traffic.bad++;
- traffic.log.push({ok,text:method+' → API-'+(index+1)+' → '+(ok?'200 OK':'401 Unauthorized')});
- traffic.log=traffic.log.slice(-5);$('traffic-send').disabled=false;paintTraffic(index,ok?'200 OK':'401 Unauthorized')};
- trafficTimer=setTimeout(finish,reduce.matches?0:680)
+function paintTraffic(){
+ const board=$('traffic-board');board.replaceChildren();
+ traffic.models.forEach((model,i)=>{const request=pendingTraffic?.plans[i];const target=request?request.target:model.last?.target??null;const phase=request?pendingTraffic.method:model.last?model.last.status+' '+model.last.reason:'';board.append(drawStrategy(model,target,phase))});
+ $('traffic-scenario').textContent=pendingTraffic?'در حال ارسال درخواست '+fa(traffic.count+1)+' · '+pendingTraffic.method:traffic.count?fa(traffic.count)+' درخواست در هر معماری آزمایش شد':'آماده · درخواست اول ورود به حساب است';
+ const local=traffic.models[0],sticky=traffic.models[1],shared=traffic.models[2];let verdict='با اولین درخواست، هر سه مدل Session را ایجاد می‌کنند. سپس با یک کلیک، رفتار هر سه را هم‌زمان مشاهده کن.';
+ if(traffic.count){
+  if(!traffic.store)verdict='Redis قطع است: APIهای بدون وضعیت سالم‌اند، اما بررسی Session مشترک ممکن نیست؛ این وابستگی باید در Production مقاوم شود.';
+  else if(!traffic.up[0]&&sticky.bad>0)verdict='API-1 از مدار خارج شده است. Sticky بدون Session به API دیگر می‌رود؛ Redis در صورت سالم بودن Session را حفظ می‌کند.';
+  else if(local.bad>0)verdict='Round Robin کاربر را به API دیگری فرستاد که Session را ندارد. Sticky و Redis در این شرایط می‌توانند بدون خطای ورود ادامه دهند.';
+  else verdict='هر سه مدل در آخرین مسیر آزمایش‌شده پاسخ موفق داده‌اند. درخواست بعدی یا خرابی یک Replica را امتحان کن.';
+ }
+ $('traffic-result').replaceChildren(el('strong','نتیجهٔ آزمایش'),el('p',verdict));
 }
-$('session-mode').onchange=resetTraffic;$('traffic-reset').onclick=resetTraffic;$('traffic-send').onclick=sendTraffic;
-$('traffic-fail').onclick=()=>{cancelTraffic();traffic.up[0]=!traffic.up[0];if(!traffic.up[0])traffic.sessions[0]=false;$('traffic-fail').textContent=traffic.up[0]?'خاموش کردن API-1':'راه‌اندازی API-1';paintTraffic()};
-
+function sendTraffic(forceLogin=false){
+ if(trafficTimer!==null)return;const login=forceLogin||traffic.count===0,method=login?'POST /login':'GET /account';
+ const plans=traffic.models.map(model=>({target:chooseReplica(model)}));
+ pendingTraffic={plans,method};setTrafficButtons(true);paintTraffic();
+ const finish=()=>{trafficTimer=null;traffic.count++;
+ traffic.models.forEach((model,i)=>{const target=plans[i].target,result=resultFor(model,target,login);if(target>=0){model.next=(target+1)%traffic.up.length;if(model.id==='sticky')model.pinned=target;}
+ if(login&&result.ok){if(model.id==='shared')model.shared=true;else model.sessions[target]=true}
+ if(result.ok)model.ok++;else model.bad++;
+ model.last={...result,method,target,n:traffic.count};model.log.push(model.last);model.log=model.log.slice(-12);
+ });pendingTraffic=null;setTrafficButtons(false);paintTraffic()};
+ trafficTimer=setTimeout(finish,reduce.matches?0:820)
+}
+$('traffic-reset').onclick=resetTraffic;$('traffic-send').onclick=()=>sendTraffic(false);$('traffic-login').onclick=()=>sendTraffic(true);
+$('traffic-fail').onclick=()=>{cancelTraffic();traffic.up[0]=!traffic.up[0];if(!traffic.up[0])traffic.models.forEach(m=>{m.sessions[0]=false;if(m.pinned===0)m.pinned=null;m.last=null});$('traffic-fail').textContent=traffic.up[0]?'خاموش کردن API-1':'راه‌اندازی API-1';paintTraffic()};
+$('traffic-store').onclick=()=>{cancelTraffic();traffic.store=!traffic.store;traffic.models[2].last=null;$('traffic-store').textContent=traffic.store?'قطع Redis':'وصل Redis';paintTraffic()};
 // Each generator is executable JavaScript, and yields at the corresponding displayed source line.
 // No eval, Function, external requests or execution of user-provided strings.
 const samples={
