@@ -1,0 +1,78 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const fa=n=>new Intl.NumberFormat('fa-IR').format(n);
+function node(tag,txt='',cls=''){const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}
+function button(txt,fn,cls=''){const b=node('button',txt,cls);b.type='button';b.addEventListener('click',fn);return b}
+async function request(path,data){const options={credentials:'same-origin'};if(data!==undefined)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const r=await fetch(path,options);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+let chapters=[],active=null,tick=null,starting=false;
+const quiz=$('quiz');
+function scroll(e){e.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+$('begin').onclick=()=>scroll($('catalog'));
+async function boot(){try{chapters=await request('/api/chapters');$('chapters-count').textContent=fa(chapters.length);$('status').textContent='هر فصل را بخوان، مدل تعاملی را امتحان کن و سپس تمرین یا آزمون بده.';const cards=$('cards');cards.replaceChildren();chapters.forEach((c,i)=>{const a=node('article','','card');const heading=node('div');heading.append(node('span',String(i+1).padStart(2,'0'),'number'),node('h3',c.title),node('p',c.en,'en'),node('p',c.description));const actions=node('div','','card-actions');actions.append(button('مطالعه درس',()=>showLesson(c.id)),button('تمرین '+fa(c.count)+' سؤال',()=>start(c,'practice'),'secondary'),button('آزمون',()=>start(c,'exam'),'secondary'));a.append(heading,actions);cards.append(a)});const cap=node('article','','card capstone');cap.append(node('span','08','number'),node('h3','پروژه نهایی PackStore'),node('p','تمام مسیر از Runtime تا CI/CD در یک پروژه آموزشی یکپارچه با rubric صد امتیازی.'),button('مطالعه پروژه',()=>showLesson('capstone')));cards.append(cap);await history()}catch(e){$('status').textContent='ارتباط با سرور برقرار نشد. صفحه را دوباره بارگذاری کن.'}}
+async function history(){try{const rows=await request('/api/history');$('attempt-count').textContent=fa(rows.length);$('best-score').textContent=rows.length?fa(Math.max(...rows.map(r=>r.score)))+'٪':'–';const container=$('history-list');container.replaceChildren();if(!rows.length){container.append(node('p','هنوز تمرینی ثبت نشده. اولین فصل را شروع کن.'));return}rows.forEach(r=>{const row=node('div','','row');row.append(node('span',(chapters.find(c=>c.id===r.chapter)?.title||r.chapter)+' · '+(r.mode==='exam'?'آزمون':'تمرین')),node('strong',fa(r.score)+'٪'),node('time',new Date(r.finished*1000).toLocaleDateString('fa-IR')));container.append(row)})}catch(e){$('history-list').textContent='تاریخچه در دسترس نیست.'}}
+async function start(c,mode){if(starting||active)return;$('lesson').hidden=true;starting=true;$('status').textContent='در حال آماده‌سازی…';try{const data=await request('/api/start',{chapter:c.id,mode});active={...data,c,mode,answers:Array(data.questions.length).fill(null),busy:false};render();$('status').textContent='تمرین فعال است.'}catch(e){$('status').textContent='شروع تمرین ناموفق بود. دوباره امتحان کن.'}finally{starting=false}}
+function render(){clearInterval(tick);quiz.hidden=false;quiz.replaceChildren();const a=active,box=node('div','','quizbox'),top=node('div','','quiz-top'),timer=node('strong',a.mode==='exam'?'۵:۰۰':'بدون محدودیت زمان');top.append(node('h2',a.c.title+' | '+(a.mode==='exam'?'آزمون':'تمرین')),timer,button('خروج',()=>{clearInterval(tick);active=null;quiz.hidden=true;$('status').textContent='فصل دیگری انتخاب کن.';scroll($('catalog'))},'secondary'));box.append(top,node('p',a.c.scenario,'scenario'));const form=node('form');a.questions.forEach((q,i)=>{const fs=node('fieldset','','question');fs.append(node('legend',fa(i+1)+'. '+q.prompt));q.options.forEach((o,j)=>{const l=node('label','','option'),input=document.createElement('input');input.type='radio';input.name=q.id;input.value=String(j);input.checked=a.answers[i]===j;input.addEventListener('change',()=>{a.answers[i]=j});l.append(input,node('span',o));fs.append(l)});form.append(fs)});const status=node('p','','error');status.setAttribute('role','status');const submit=button('ثبت پاسخ و دریافت نتیجه',()=>finish(status,submit));form.append(status,submit);form.addEventListener('submit',e=>{e.preventDefault();finish(status,submit)});box.append(form);quiz.append(box);scroll(quiz);if(a.deadline){const offset=Date.now()/1000-a.serverTime;tick=setInterval(()=>{if(!active)return;const left=Math.max(0,Math.ceil(a.deadline-(Date.now()/1000-offset)));timer.textContent=fa(Math.floor(left/60))+':'+fa(left%60).padStart(2,'۰');if(left<=1){clearInterval(tick);finish(status,submit)}},250)}}
+async function finish(status,submit){const a=active;if(!a||a.busy)return;a.busy=true;submit.disabled=true;submit.textContent='در حال تصحیح…';try{const result=await request('/api/submit',{id:a.id,answers:a.answers});clearInterval(tick);active=null;quiz.replaceChildren();const box=node('div','','quizbox');box.append(node('p','نتیجهٔ '+a.c.title,'eyebrow'),node('strong',fa(result.score)+'٪','score'),node('h2',fa(result.correct)+' از '+fa(result.total)+' پاسخ صحیح'));result.review.forEach(r=>{const card=node('div','','feedback '+(r.ok?'good':'bad'));card.append(node('h3',(r.ok?'✓ ':'✕ ')+r.prompt),node('p','پاسخ شما: '+(r.selected===null?'بدون پاسخ':r.options[r.selected])),node('p','پاسخ درست: '+r.options[r.correct]),node('p',r.explanation));box.append(card)});box.append(button('تمرین دوباره',()=>start(a.c,a.mode)),button('بازگشت به فصل‌ها',()=>{quiz.hidden=true;scroll($('catalog'))},'secondary'));quiz.append(box);$('status').textContent='نتیجه ثبت شد.';scroll(quiz);await history()}catch(e){status.textContent=e.message.includes('409')?'زمان آزمون به پایان رسیده؛ یک تلاش جدید شروع کن.':'ثبت پاسخ ناموفق بود؛ دوباره امتحان کن.';submit.disabled=false;submit.textContent='تلاش دوباره';a.busy=false}}
+boot();
+
+function visual(id){
+ const box=node('section','','visual');box.append(node('p','INTERACTIVE MODEL','eyebrow'),node('h3','مفهوم را با تغییر وضعیت ببین'));
+ const diagram=node('div','','flow'),controls=node('div','','card-actions'),readout=node('div','','sim-output');box.append(diagram,controls,readout);
+ const shape=(list,caption)=>{diagram.replaceChildren();list.forEach((v,i)=>{if(i)diagram.append(node('span','→','arrow'));const b=node('div','','flow-node');b.append(node('strong',v[0]),node('small',v[1]||''));if(v[2])b.classList.add(v[2]);diagram.append(b)});readout.textContent=caption};
+ const act=(name,fn)=>controls.append(button(name,fn,'secondary'));
+ if(id==='software'){
+  const models={
+   'Go':[['main.go','Source'],['go build','AOT compiler'],['app','Native binary'],['Process','OS kernel']],
+   'Java':[['Main.java','Source'],['javac','Compiler'],['Main.class','Bytecode'],['JVM / JIT','Native hot paths'],['Process','OS kernel']],
+   'TypeScript':[['app.ts','Source'],['tsc','Transpiler'],['app.js','JavaScript'],['Browser engine','Runtime / JIT']],
+   'Python':[['app.py','Source'],['CPython','Compile to bytecode'],['Bytecode VM','Interpreter'],['Process','OS kernel']]
+  };const notes={'Go':'پیش از اجرا باینری سازگار با OS/Architecture ساخته می‌شود.','Java':'Bytecode روی JVM اجرا می‌شود؛ JIT بخش‌های پرتکرار را موقع اجرا کامپایل می‌کند.','TypeScript':'خروجی tsc هنوز سورس JavaScript است، نه باینری ماشین.','Python':'CPython سورس را به bytecode تبدیل می‌کند و ماشین مجازی آن را اجرا می‌کند.'};
+  Object.keys(models).forEach(k=>act(k,()=>shape(models[k],notes[k])));shape(models.Go,notes.Go);
+  const memory=node('div','','memory');memory.append(node('h3','Process و Thread'),node('p','یک فضای آدرس مشترک؛ هر Thread دارای Stack جداست.'));const heap=node('div','Shared Heap · Code · File Descriptors','heap'),threads=node('div','','threads');memory.append(heap,threads);let n=2;const paint=()=>threads.replaceChildren(...Array.from({length:n},(_,i)=>node('div','Thread '+(i+1)+' / Stack','flow-node')));paint();memory.append(button('ساخت Thread جدید',()=>{if(n<5){n++;paint()}},'secondary'));box.append(memory);
+ }else if(id==='web'){
+  const run=(req,result,why)=>shape([['Browser / curl',req],['HTTP','Headers + JSON'],['Backend',result,result.startsWith('2')?'ok':'warn']],why);
+  act('GET products',()=>run('GET /products','200 OK','داده محصول خوانده می‌شود و Body JSON برمی‌گردد.'));
+  act('بدون توکن',()=>run('GET /admin','401 Unauthorized','هویت درخواست تأیید نشده است.'));
+  act('توکن هنرجو',()=>run('Bearer demo-user','403 Forbidden','هویت مشخص است، اما مجوز مدیر ندارد.'));
+  act('توکن مدیر',()=>run('Bearer demo-admin','200 OK','هویت و نقش مدیر تأیید شده‌اند. این توکن‌ها فقط شبیه‌سازی هستند.'));
+  act('سفارش معتبر',()=>run('POST /orders | quantity=2','201 Created','قیمت سرور 20 × 2 = 40؛ قیمت اعلامی کلاینت قابل اعتماد نیست.'));
+  act('تعداد منفی',()=>run('POST /orders | quantity=-1','400 Bad Request','Backend ورودی نامعتبر را رد می‌کند.'));run('GET /products','200 OK','یک درخواست را انتخاب کن و Status و منطق آن را ببین.');
+ }else if(id==='database'){
+  let count=2;const show=msg=>shape([['Students','PK: id'],['Enrollments','FK student_id / course_id · '+count+' rows'],['Courses','PK: id']],msg);
+  act('ثبت‌نام معتبر',()=>{count++;show('COMMIT: یک ثبت‌نام معتبر اضافه شد.')});act('Course ناموجود',()=>show('ROLLBACK: Foreign Key constraint failed؛ هیچ رکوردی اضافه نشد.'));act('Backup / Restore',()=>show('تعداد '+count+' رکورد در نسخهٔ بازیابی‌شده باید همین باشد.'));act('Reset',()=>{count=2;show('ارتباط چند به چند؛ جدول واسط رابطه را برقرار می‌کند.')});show('ارتباط چند به چند؛ جدول واسط رابطه را برقرار می‌کند.');
+ }else if(id==='cache'){
+  let price=20,cache=null,t=0,hits=0,misses=0;const show=msg=>shape([['API','GET product:42'],['Cache',cache===null?'EMPTY':String(cache.value)+' | TTL '+Math.max(0,cache.until-t),cache&&cache.until>t?'ok':'warn'],['Database','price = '+price]],msg+' | t='+t+' | hit='+hits+' / miss='+misses);
+  act('GET',()=>{if(cache&&t<cache.until){hits++;show('HIT: پاسخ از Cache')}else{misses++;cache={value:price,until:t+60};show('MISS: خواندن DB و پرکردن Cache')}});act('تغییر قیمت +۵',()=>{price+=5;cache=null;show('UPDATE DB → invalidate cache')});act('جلو بردن زمان ۶۱ ثانیه',()=>{t+=61;if(cache&&cache.until<=t)cache=null;show('TTL expired')});act('Reset',()=>{price=20;cache=null;t=hits=misses=0;show('کش خالی')});show('اولین GET به DB می‌رود؛ GET بعدی Hit است.');
+ }else if(id==='messaging'){
+  let queue=[],done=new Set(),dead=0;const show=msg=>shape([['Producer','order.created'],['Queue',queue.map(x=>x.id+':'+x.try).join(', ')||'empty'],['Consumer','ACK '+done.size],['DLQ',String(dead),dead?'warn':'']],msg);
+  act('ارسال A',()=>{queue.push({id:'A',try:1});show('A وارد صف شد')});act('A تکراری',()=>{queue.push({id:'A',try:1});show('پیام A دوباره تحویل شد')});act('خطای موقت B',()=>{queue.push({id:'B',try:1});show('B ابتدا خطا می‌گیرد')});act('پیام خراب C',()=>{queue.push({id:'C',try:1});show('C هر بار خطا می‌گیرد')});
+  act('Worker: پردازش بعدی',()=>{const x=queue.shift();if(!x)return show('صف خالی است');if(done.has(x.id))return show('Duplicate ignored / ACK');if(x.id==='C'||(x.id==='B'&&x.try===1)){if(x.try<3){x.try++;queue.push(x);show('Retry: '+x.id)}else{dead++;show('Sent to DLQ: '+x.id)}}else{done.add(x.id);show('Processed and ACK: '+x.id)}});
+  act('Reset',()=>{queue=[];done=new Set();dead=0;show('Ready')});show('پیام‌ها را وارد Queue کن و مرحله‌به‌مرحله پردازش کن.');
+ }else if(id==='architecture'){
+  let health=[true,true,true],idx=0;const show=msg=>shape([['Browser','Request'],['NGINX','Round robin'],['API replicas',health.map((h,i)=>'API'+(i+1)+': '+(h?'UP':'DOWN')).join(' | ')],['DB / Redis / MQ','Dependencies']],msg);
+  for(let i=0;i<3;i++)act('تغییر وضعیت API '+(i+1),()=>{health[i]=!health[i];show('Health '+(health[i]?'UP':'DOWN'))});
+  act('ارسال Request',()=>{for(let n=0;n<3;n++){let p=idx++%3;if(health[p])return show('200 OK → API '+(p+1))}show('503 Service Unavailable؛ هیچ Replica سالم نیست.')});show('درخواست فقط به Replica سالم هدایت می‌شود.');
+ }else if(id==='workflow'){
+  let stage=0,failed=false;const stages=['Git Commit','Test','Build','Artifact','Deploy','Smoke Test'];const show=msg=>shape(stages.map((s,i)=>[s,i===stage?'CURRENT':i<stage?'PASSED':'WAIT',i===stage?'ok':'']),msg);
+  act('گام موفق',()=>{if(failed)return show('ابتدا تست شکست‌خورده را رفع کن.');stage=Math.min(stages.length-1,stage+1);show(stages[stage])});act('Test fail',()=>{stage=1;failed=true;show('CI متوقف شد. Artifact یا Deploy انجام نمی‌شود.')});act('رفع خطا',()=>{failed=false;stage=1;show('Test را دوباره اجرا کن.')});act('Reset',()=>{stage=0;failed=false;show('از Commit شروع کن.')});show('هر مرحله فقط پس از موفقیت مرحله قبل اجرا می‌شود.');
+ }else{
+  shape([['Browser','REST / JSON'],['NGINX','Edge'],['API','Validation / Auth'],['SQL','Orders / FK'],['Queue','order.created'],['Worker','Retry / ACK']], 'این مدل یک نقشهٔ آموزشی است؛ هر جزء پروژه را با شواهد عملی خودت اثبات کن.');
+ }
+ box.append(node('p','این نمایش تعاملی، مدل آموزشی محدود است و هیچ فرمان یا کد دانشجو را روی سرور اجرا نمی‌کند.','muted'));
+ return box;
+}
+async function showLesson(id){
+ if(active){scroll(quiz);return}
+ const lesson=$('lesson');lesson.hidden=false;lesson.replaceChildren(node('p','در حال بارگذاری درس…'));quiz.hidden=true;scroll(lesson);
+ try{const d=await request('/api/lessons/'+id);lesson.replaceChildren();const wrap=node('article','','lessonbox'),head=node('div','','quiz-top');head.append(node('div','PACKTERM / PROGRAMMING FUNDAMENTALS','eyebrow'),button('بازگشت به مسیر',()=>{lesson.hidden=true;scroll($('catalog'))},'secondary'));wrap.append(head,node('h2',d.title),node('p',d.why,'scenario'),visual(id));
+  const concepts=node('section','','lesson-block');concepts.append(node('h3','مفاهیم اصلی'));d.concepts.forEach(x=>{const c=node('div','','concept');c.append(node('h3',x[0]),node('p',x[1]));concepts.append(c)});wrap.append(concepts);
+  const lab=node('section','','lesson-block');lab.append(node('h3','دموی عملی از ریپوی دوره'),node('pre',d.commands,'code'),node('p',d.outcome,'scenario'));const download=node('a','دانلود فایل‌های اصلی تمرین‌ها ↓','lesson-link');download.href='/static/course-labs.zip';download.download='packterm-programming-labs.zip';lab.append(download);
+  (d.sources||[]).forEach(f=>{const det=node('details','','source-code');det.append(node('summary','مشاهدهٔ '+f.name),node('pre',f.code,'code'));lab.append(det)});wrap.append(lab);
+  const exercises=node('section','','lesson-block');exercises.append(node('h3','تمرین‌های هنرجو'));const list=node('ol');d.exercises.forEach(x=>list.append(node('li',x)));exercises.append(list,node('h3','معیار پذیرش'),node('p',d.accept,'scenario'));wrap.append(exercises);
+  const slides=node('section','','lesson-block');slides.append(node('h3','محتوای اسلایدهای دوره'),node('p','عنوان، محتوای مرجع و لینک مستقیم اسلاید؛ برای مرور و توضیح دقیق مدرس.','muted'));
+  (d.slides||[]).forEach(s=>{const det=node('details','','source-code');det.append(node('summary',fa(s.number)+' | '+s.title),node('pre',s.body,'code'));const a=node('a','باز کردن اسلاید ↗','lesson-link');a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';det.append(a);slides.append(det)});wrap.append(slides);
+  const source=node('a','مرجع اصلی تمرین در GitHub ↗','lesson-link');source.href='https://github.com/farshadnick/Packterm-1/tree/main/programming-fundamentals/'+d.folder;source.target='_blank';source.rel='noopener noreferrer';wrap.append(source);
+  const c=chapters.find(c=>c.id===id);if(c)wrap.append(button('تمرین این فصل',()=>{lesson.hidden=true;start(c,'practice')}));
+  lesson.append(wrap);
+ }catch(e){lesson.replaceChildren(node('p','بارگذاری درس ناموفق بود. دوباره امتحان کن.','error'))}
+}

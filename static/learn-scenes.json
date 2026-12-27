@@ -1,0 +1,2740 @@
+[
+  {
+    "id": "source",
+    "chapter": "software",
+    "title": "از سورس‌کد تا پردازش",
+    "en": "Source → Process",
+    "slides": [
+      12,
+      13
+    ],
+    "steps": [
+      {
+        "title": "کد هنوز برنامه در حال اجرا نیست",
+        "text": "فایل main.py مجموعه‌ای از دستورهای قابل خواندن است. سیستم‌عامل این متن را مستقیماً به عنوان دستور پردازنده اجرا نمی‌کند.",
+        "layout": "single",
+        "items": [
+          [
+            "code",
+            "main.py",
+            "Source code",
+            "gold"
+          ]
+        ],
+        "caption": "یک فایل روی دیسک",
+        "metrics": [
+          [
+            "Source files",
+            "1"
+          ],
+          [
+            "Running processes",
+            "0"
+          ]
+        ]
+      },
+      {
+        "title": "Runtime کد را اجرا می‌کند",
+        "text": "در مثال Python، CPython سورس را به Bytecode تبدیل و روی ماشین مجازی اجرا می‌کند. Runtime خودش یک برنامه است.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "main.py",
+            "Source",
+            "gold"
+          ],
+          [
+            "chip",
+            "CPython",
+            "Compiler",
+            "blue"
+          ],
+          [
+            "code",
+            "Bytecode",
+            "Intermediate",
+            "mint"
+          ],
+          [
+            "chip",
+            "VM",
+            "Interpreter",
+            "blue"
+          ]
+        ],
+        "caption": "Source → execution engine",
+        "metrics": []
+      },
+      {
+        "title": "سیستم‌عامل Process می‌سازد",
+        "text": "هنگام اجرای python main.py، سیستم‌عامل حافظه، PID و منابع را در اختیار یک پردازش قرار می‌دهد. برنامه حالا اجرا می‌شود.",
+        "layout": "stack",
+        "items": [
+          [
+            "server",
+            "Operating system",
+            "Kernel",
+            "slate"
+          ],
+          [
+            "platform",
+            "Process",
+            "PID 4217",
+            "blue"
+          ],
+          [
+            "chip",
+            "CPython",
+            "Runtime",
+            "gold"
+          ],
+          [
+            "code",
+            "main.py",
+            "Instructions",
+            "mint"
+          ]
+        ],
+        "caption": "از دیسک تا Process",
+        "metrics": [
+          [
+            "Process",
+            "1"
+          ],
+          [
+            "Memory",
+            "Allocated"
+          ]
+        ]
+      },
+      {
+        "title": "چرا در Production اجرا نمی‌شود؟",
+        "text": "اگر Runtime یا Dependency لازم وجود نداشته باشد، همان سورس سالم اجرا نمی‌شود. ابتدا نسخه Runtime و Artifact را بررسی کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "main.py",
+            "Valid source",
+            "gold"
+          ],
+          [
+            "chip",
+            "Runtime",
+            "Missing dependency",
+            "red"
+          ],
+          [
+            "server",
+            "Host",
+            "Startup failed",
+            "slate"
+          ]
+        ],
+        "caption": "Failure happens before serving traffic",
+        "metrics": [
+          [
+            "Exit",
+            "Non-zero"
+          ],
+          [
+            "Service",
+            "Down"
+          ]
+        ]
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 12,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_2"
+      },
+      {
+        "number": 13,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_1"
+      }
+    ]
+  },
+  {
+    "id": "terms",
+    "chapter": "software",
+    "title": "متغیر، نوع داده و Flow",
+    "en": "Variables & Control flow",
+    "slides": [
+      6,
+      7,
+      8
+    ],
+    "steps": [
+      {
+        "title": "داده را به نام می‌شناسیم",
+        "text": "متغیر نام یک مقدار است: retries=3 و healthy=True. Type مشخص می‌کند چه عملیات و معنایی برای مقدار وجود دارد.",
+        "layout": "grid",
+        "items": [
+          [
+            "tile",
+            "retries",
+            "int · 3",
+            "blue"
+          ],
+          [
+            "tile",
+            "healthy",
+            "bool · true",
+            "mint"
+          ],
+          [
+            "tile",
+            "host",
+            "str · api-1",
+            "gold"
+          ]
+        ],
+        "caption": "نام، نوع، مقدار",
+        "metrics": []
+      },
+      {
+        "title": "شرط مسیر اجرا را انتخاب می‌کند",
+        "text": "عبارت retries < 3 نتیجه Boolean دارد. اگر True باشد Retry می‌کنیم، در غیر این صورت Fail را ثبت می‌کنیم.",
+        "layout": "branch",
+        "items": [
+          [
+            "chip",
+            "retries < 3",
+            "Condition",
+            "gold"
+          ],
+          [
+            "platform",
+            "Retry",
+            "True",
+            "mint"
+          ],
+          [
+            "platform",
+            "Fail",
+            "False",
+            "red"
+          ]
+        ],
+        "caption": "if / else",
+        "metrics": []
+      },
+      {
+        "title": "Loop و Function تکرار را مدیریت می‌کنند",
+        "text": "فهرست سرورها را پیمایش می‌کنیم و برای هر hostname تابع check_health را صدا می‌زنیم. Function نتیجه برمی‌گرداند.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "servers[]",
+            "List",
+            "blue"
+          ],
+          [
+            "chip",
+            "check_health()",
+            "Function",
+            "gold"
+          ],
+          [
+            "tile",
+            "Status",
+            "Return value",
+            "mint"
+          ]
+        ],
+        "caption": "Loop → function → result",
+        "metrics": []
+      },
+      {
+        "title": "ساختار مناسب داده",
+        "text": "List ترتیب را نگه می‌دارد، Map مقدار را با Key پیدا می‌کند و Set تکراری‌ها را حذف می‌کند. None یعنی نبود مقدار، نه صفر.",
+        "layout": "grid",
+        "items": [
+          [
+            "tile",
+            "List",
+            "api-1, api-2",
+            "blue"
+          ],
+          [
+            "tile",
+            "Map",
+            "port → 8080",
+            "gold"
+          ],
+          [
+            "tile",
+            "Set",
+            "unique hosts",
+            "mint"
+          ],
+          [
+            "tile",
+            "None",
+            "no value",
+            "slate"
+          ]
+        ],
+        "caption": "چهار نوع سازماندهی داده",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 6,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_1_20261227"
+      },
+      {
+        "number": 7,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_2_20261227"
+      },
+      {
+        "number": 8,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_3_20261227"
+      }
+    ]
+  },
+  {
+    "id": "build",
+    "chapter": "software",
+    "title": "مدل‌های کامپایل و اجرا",
+    "en": "AOT · Bytecode · JIT · Transpile",
+    "slides": [
+      14,
+      15,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      31
+    ],
+    "steps": [
+      {
+        "title": "AOT: ساخت پیش از اجرا",
+        "text": "go build پیش از اجرا یک باینری Native برای معماری و سیستم‌عامل هدف می‌سازد. Runtime لازم ممکن است داخل برنامه لینک شده باشد.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "main.go",
+            "Source",
+            "gold"
+          ],
+          [
+            "chip",
+            "go build",
+            "AOT",
+            "blue"
+          ],
+          [
+            "app",
+            "app",
+            "Native binary",
+            "mint"
+          ]
+        ],
+        "caption": "Build time → machine code",
+        "metrics": []
+      },
+      {
+        "title": "Bytecode: خروجی میانی",
+        "text": "javac فایل Java را به .class تبدیل می‌کند. Bytecode زبان دستور ماشین مجازی JVM است، نه الزاماً CPU میزبان.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "Main.java",
+            "Source",
+            "gold"
+          ],
+          [
+            "chip",
+            "javac",
+            "Compiler",
+            "blue"
+          ],
+          [
+            "code",
+            "Main.class",
+            "Bytecode",
+            "mint"
+          ],
+          [
+            "chip",
+            "JVM",
+            "Runtime",
+            "blue"
+          ]
+        ],
+        "caption": "Portable JVM bytecode",
+        "metrics": []
+      },
+      {
+        "title": "JIT: کامپایل در زمان اجرا",
+        "text": "JVM قسمت‌هایی از Bytecode را تفسیر می‌کند و مسیرهای پرتکرار را با JIT به کد ماشین بهینه تبدیل می‌کند.",
+        "layout": "branch",
+        "items": [
+          [
+            "code",
+            "Bytecode",
+            "Running JVM",
+            "blue"
+          ],
+          [
+            "chip",
+            "Interpreter",
+            "Cold path",
+            "slate"
+          ],
+          [
+            "app",
+            "Native code",
+            "Hot path · JIT",
+            "mint"
+          ]
+        ],
+        "caption": "Hot method → compiled at runtime",
+        "metrics": []
+      },
+      {
+        "title": "Transpile: سورس به سورس",
+        "text": "tsc کد TypeScript را به JavaScript تبدیل می‌کند. مرورگر سپس JS را در Engine خودش اجرا می‌کند.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "app.ts",
+            "TypeScript",
+            "gold"
+          ],
+          [
+            "chip",
+            "tsc",
+            "Transpile",
+            "blue"
+          ],
+          [
+            "code",
+            "app.js",
+            "JavaScript",
+            "mint"
+          ],
+          [
+            "browser",
+            "Browser",
+            "JS engine",
+            "blue"
+          ]
+        ],
+        "caption": "نه خروجی کد ماشین",
+        "metrics": []
+      },
+      {
+        "title": "استک را براساس مسئله انتخاب کن",
+        "text": "Go/Rust برای CLI و Cloud Native، Java/.NET برای Backend تایپ‌شده، Python برای Automation و داده و JS/TS برای Web رایج‌اند. معیار واقعی Runtime، Artifact و Trade-off است.",
+        "layout": "grid",
+        "items": [
+          [
+            "app",
+            "Go / Rust",
+            "Native binary",
+            "mint"
+          ],
+          [
+            "chip",
+            "Java / .NET",
+            "Managed runtime",
+            "blue"
+          ],
+          [
+            "code",
+            "Python",
+            "Automation",
+            "gold"
+          ],
+          [
+            "browser",
+            "JS / TS",
+            "Frontend / I/O",
+            "blue"
+          ]
+        ],
+        "caption": "Compiled vs interpreted یک تقسیم‌بندی مطلق نیست",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 14,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_1"
+      },
+      {
+        "number": 15,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_2"
+      },
+      {
+        "number": 19,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_3"
+      },
+      {
+        "number": 20,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_4"
+      },
+      {
+        "number": 21,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_5"
+      },
+      {
+        "number": 22,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_6"
+      },
+      {
+        "number": 23,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_7"
+      },
+      {
+        "number": 24,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_8"
+      },
+      {
+        "number": 25,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_9"
+      },
+      {
+        "number": 26,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_10"
+      },
+      {
+        "number": 27,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_11"
+      },
+      {
+        "number": 28,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_12"
+      },
+      {
+        "number": 29,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_13"
+      },
+      {
+        "number": 31,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_stackops"
+      }
+    ]
+  },
+  {
+    "id": "memory",
+    "chapter": "software",
+    "title": "Process، Thread، Stack و Heap",
+    "en": "Memory & Concurrency",
+    "slides": [
+      16,
+      18
+    ],
+    "steps": [
+      {
+        "title": "یک برنامه، یک فضای آدرس",
+        "text": "هر Process فضای آدرس مجزا دارد و سیستم‌عامل PID و منابعش را مدیریت می‌کند.",
+        "layout": "memory",
+        "items": [
+          [
+            "platform",
+            "Process A",
+            "PID 101",
+            "blue"
+          ],
+          [
+            "tile",
+            "Heap",
+            "Objects",
+            "gold"
+          ],
+          [
+            "tile",
+            "Stack 1",
+            "Thread 1",
+            "mint"
+          ]
+        ],
+        "caption": "یک Process و یک Thread",
+        "metrics": [
+          [
+            "PIDs",
+            "1"
+          ],
+          [
+            "Threads",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "Threadها حافظه مشترک دارند",
+        "text": "Thread دوم Stack خودش را دارد ولی Heap مشترک است. تغییر همزمان داده مشترک می‌تواند Race Condition ایجاد کند.",
+        "layout": "memory",
+        "items": [
+          [
+            "platform",
+            "Process A",
+            "PID 101",
+            "blue"
+          ],
+          [
+            "tile",
+            "Shared Heap",
+            "Shared objects",
+            "gold"
+          ],
+          [
+            "tile",
+            "Stack 1",
+            "Thread 1",
+            "mint"
+          ],
+          [
+            "tile",
+            "Stack 2",
+            "Thread 2",
+            "mint"
+          ]
+        ],
+        "caption": "یک PID · دو Stack",
+        "metrics": [
+          [
+            "PIDs",
+            "1"
+          ],
+          [
+            "Threads",
+            "2"
+          ]
+        ]
+      },
+      {
+        "title": "Process دیگر حافظه جدا دارد",
+        "text": "Process B فضای آدرس مستقل دارد؛ اشتراک داده بین Processها نیازمند IPC یا حافظه اشتراکی مشخص است.",
+        "layout": "split",
+        "items": [
+          [
+            "platform",
+            "Process A",
+            "PID 101 · Heap A",
+            "blue"
+          ],
+          [
+            "platform",
+            "Process B",
+            "PID 202 · Heap B",
+            "mint"
+          ]
+        ],
+        "caption": "Isolation of virtual address spaces",
+        "metrics": [
+          [
+            "PIDs",
+            "2"
+          ],
+          [
+            "Shared heap",
+            "No"
+          ]
+        ]
+      },
+      {
+        "title": "OOM حتی با CPU کم",
+        "text": "اشیای باقی‌مانده در Heap می‌توانند مصرف حافظه را افزایش دهند. با رسیدن به محدودیت، OS یا Container ممکن است پردازش را OOMKill کند.",
+        "layout": "stack",
+        "items": [
+          [
+            "server",
+            "Memory limit",
+            "256 MiB",
+            "slate"
+          ],
+          [
+            "platform",
+            "Process",
+            "RSS increasing",
+            "blue"
+          ],
+          [
+            "tile",
+            "Heap",
+            "Limit exceeded",
+            "red"
+          ]
+        ],
+        "caption": "RSS / memory limit / OOM",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 16,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_2"
+      },
+      {
+        "number": 18,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_memory"
+      }
+    ]
+  },
+  {
+    "id": "oop",
+    "chapter": "software",
+    "title": "کلاس، خطا و وابستگی",
+    "en": "Code organization",
+    "slides": [
+      9,
+      10,
+      11,
+      17,
+      30
+    ],
+    "steps": [
+      {
+        "title": "کلاس نقشه ساخت است",
+        "text": "Class Server مشخص می‌کند هر نمونه چه Attribute و Method دارد؛ Object یک نمونه واقعی با host و state مخصوص خودش است.",
+        "layout": "branch",
+        "items": [
+          [
+            "code",
+            "class Server",
+            "Blueprint",
+            "gold"
+          ],
+          [
+            "server",
+            "api-1",
+            "healthy=True",
+            "mint"
+          ],
+          [
+            "server",
+            "api-2",
+            "healthy=False",
+            "red"
+          ]
+        ],
+        "caption": "One type · multiple instances",
+        "metrics": []
+      },
+      {
+        "title": "Exception مسیر عادی را قطع می‌کند",
+        "text": "خطای Runtime باید در نقطه مناسب مدیریت شود. Stack Trace مسیر فراخوانی را مشخص می‌کند و Unit Test رفتار را قبل از استقرار بررسی می‌کند.",
+        "layout": "flow",
+        "items": [
+          [
+            "chip",
+            "handler()",
+            "Call",
+            "blue"
+          ],
+          [
+            "chip",
+            "parse_port()",
+            "Exception",
+            "red"
+          ],
+          [
+            "code",
+            "Stack trace",
+            "Root cause",
+            "gold"
+          ]
+        ],
+        "caption": "خطا را پنهان نکن؛ علت را پیدا کن",
+        "metrics": []
+      },
+      {
+        "title": "Library و Framework",
+        "text": "Library را خودت فراخوانی می‌کنی؛ Framework ساختار و جریان برنامه را کنترل می‌کند. Module/Package ابزار سازماندهی و توزیع کدند.",
+        "layout": "stack",
+        "items": [
+          [
+            "platform",
+            "Application",
+            "Business logic",
+            "blue"
+          ],
+          [
+            "chip",
+            "Framework",
+            "Lifecycle",
+            "gold"
+          ],
+          [
+            "code",
+            "Libraries",
+            "Dependencies",
+            "mint"
+          ]
+        ],
+        "caption": "Dependencies must match the runtime",
+        "metrics": []
+      },
+      {
+        "title": "محیط اجرا باید مشخص باشد",
+        "text": "Runtime، Dependencyهای قفل‌شده و Config در محیط توسعه و تولید باید سازگار باشند. Secret واقعی داخل Repo قرار نمی‌گیرد.",
+        "layout": "stack",
+        "items": [
+          [
+            "server",
+            "OS / Container",
+            "Execution environment",
+            "slate"
+          ],
+          [
+            "platform",
+            "Runtime",
+            "Version",
+            "blue"
+          ],
+          [
+            "code",
+            "Lockfile",
+            "Pinned packages",
+            "mint"
+          ],
+          [
+            "tile",
+            "APP_PORT",
+            "External config",
+            "gold"
+          ]
+        ],
+        "caption": "Build once; configure per environment",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 9,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_4_20261227"
+      },
+      {
+        "number": 10,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_5_20261227"
+      },
+      {
+        "number": 11,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_6_20261227"
+      },
+      {
+        "number": 17,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_3"
+      },
+      {
+        "number": 30,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_stack_14"
+      }
+    ]
+  },
+  {
+    "id": "http",
+    "chapter": "web",
+    "title": "مرورگر، Backend و HTTP",
+    "en": "Web fundamentals",
+    "slides": [
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39
+    ],
+    "steps": [
+      {
+        "title": "Frontend رابط است",
+        "text": "مرورگر HTML، CSS و JavaScript را اجرا می‌کند. برای دریافت محصولات از Backend درخواست HTTP می‌فرستد.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "Frontend",
+            "gold"
+          ],
+          [
+            "server",
+            "API",
+            "Backend",
+            "blue"
+          ]
+        ],
+        "caption": "GET /products",
+        "metrics": []
+      },
+      {
+        "title": "Request اجزای مشخص دارد",
+        "text": "Method + Path + Headers + Body. Content-Type نوع بدنه را تعریف می‌کند و Accept فرمت مورد انتظار پاسخ را.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "POST /orders",
+            "blue"
+          ],
+          [
+            "packet",
+            "HTTP Request",
+            "JSON body + headers",
+            "gold"
+          ],
+          [
+            "server",
+            "API",
+            "Validate input",
+            "mint"
+          ]
+        ],
+        "caption": "POST /orders · application/json",
+        "metrics": []
+      },
+      {
+        "title": "Response هم قرارداد دارد",
+        "text": "Status 201 یعنی منبع ایجاد شد؛ Header نوع داده را می‌گوید و Body نتیجه JSON را حمل می‌کند.",
+        "layout": "reverse",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "Render UI",
+            "blue"
+          ],
+          [
+            "packet",
+            "201 Created",
+            "Response JSON",
+            "mint"
+          ],
+          [
+            "server",
+            "API",
+            "Order persisted",
+            "gold"
+          ]
+        ],
+        "caption": "201 Created · response",
+        "metrics": []
+      },
+      {
+        "title": "خطاها از لایه‌های مختلف‌اند",
+        "text": "400 ورودی نامعتبر؛ 401 هویت نامشخص؛ 403 مجوز ناکافی؛ 502/503/504 خطاهای upstream و دسترس‌پذیری. ابتدا HTTP Status و Log را ببین.",
+        "layout": "grid",
+        "items": [
+          [
+            "tile",
+            "400",
+            "Bad Request",
+            "red"
+          ],
+          [
+            "tile",
+            "401 / 403",
+            "Identity / permission",
+            "gold"
+          ],
+          [
+            "tile",
+            "502 / 503 / 504",
+            "Upstream",
+            "red"
+          ]
+        ],
+        "caption": "Different failures, different layer",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 33,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_3"
+      },
+      {
+        "number": 34,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_frontend"
+      },
+      {
+        "number": 35,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_4"
+      },
+      {
+        "number": 36,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_methods"
+      },
+      {
+        "number": 37,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_status"
+      },
+      {
+        "number": 38,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_headers"
+      },
+      {
+        "number": 39,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_5"
+      }
+    ]
+  },
+  {
+    "id": "api",
+    "chapter": "web",
+    "title": "REST، JSON، GraphQL و gRPC",
+    "en": "API contracts",
+    "slides": [
+      39,
+      40,
+      41,
+      49
+    ],
+    "steps": [
+      {
+        "title": "REST منابع را مدل می‌کند",
+        "text": "GET /products، POST /orders؛ قرارداد منابع و HTTP Method ساده و قابل مشاهده است.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "GET /products",
+            "blue"
+          ],
+          [
+            "server",
+            "REST API",
+            "Resource",
+            "gold"
+          ],
+          [
+            "db",
+            "Database",
+            "Products",
+            "mint"
+          ]
+        ],
+        "caption": "Resource-oriented",
+        "metrics": []
+      },
+      {
+        "title": "GraphQL فیلدهای مورد نیاز را می‌گیرد",
+        "text": "کلاینت مشخص می‌کند کدام فیلدها را می‌خواهد. هزینه Query و مجوز سطح فیلد باید کنترل شود.",
+        "layout": "branch",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "name + price",
+            "blue"
+          ],
+          [
+            "server",
+            "GraphQL",
+            "Resolver",
+            "gold"
+          ],
+          [
+            "db",
+            "Data sources",
+            "Only requested fields",
+            "mint"
+          ]
+        ],
+        "caption": "Schema + requested fields",
+        "metrics": []
+      },
+      {
+        "title": "gRPC قرارداد تایپ‌شده دارد",
+        "text": "Service/Method در Protobuf تعریف می‌شود؛ کلاینت و سرور Stub تولید می‌کنند. برای ارتباط سرویس به سرویس رایج است.",
+        "layout": "flow",
+        "items": [
+          [
+            "server",
+            "Service A",
+            "Client stub",
+            "blue"
+          ],
+          [
+            "packet",
+            "Protobuf",
+            "RPC message",
+            "gold"
+          ],
+          [
+            "server",
+            "Service B",
+            "Server stub",
+            "mint"
+          ]
+        ],
+        "caption": "Typed service-to-service RPC",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 39,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_5"
+      },
+      {
+        "number": 40,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_9"
+      },
+      {
+        "number": 41,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_6"
+      },
+      {
+        "number": 49,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_3"
+      }
+    ]
+  },
+  {
+    "id": "identity",
+    "chapter": "web",
+    "title": "Authentication و Authorization",
+    "en": "Session · JWT · OAuth",
+    "slides": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48
+    ],
+    "steps": [
+      {
+        "title": "هویت و مجوز یکسان نیستند",
+        "text": "AuthN پاسخ «کی هستی؟» و AuthZ پاسخ «چه اجازه‌ای داری؟» است. بدون هویت 401، بدون مجوز 403.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "User",
+            "Login",
+            "blue"
+          ],
+          [
+            "lock",
+            "AuthN",
+            "Identity",
+            "gold"
+          ],
+          [
+            "lock",
+            "AuthZ",
+            "Permission",
+            "mint"
+          ],
+          [
+            "server",
+            "Resource",
+            "Allow / deny",
+            "blue"
+          ]
+        ],
+        "caption": "Identity before permissions",
+        "metrics": []
+      },
+      {
+        "title": "Session state سمت سرور",
+        "text": "بعد از Login، شناسه تصادفی Session در Cookie با HttpOnly/SameSite و در HTTPS با Secure قرار می‌گیرد. Server شناسه را بررسی می‌کند.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Cookie",
+            "Opaque session ID",
+            "blue"
+          ],
+          [
+            "server",
+            "Backend",
+            "Lookup",
+            "gold"
+          ],
+          [
+            "db",
+            "Session store",
+            "User + expiry",
+            "mint"
+          ]
+        ],
+        "caption": "Revocable server-side session",
+        "metrics": []
+      },
+      {
+        "title": "JWT امضاشده الزاماً محرمانه نیست",
+        "text": "JWT شامل Header، Payload و Signature است. Receiver امضا، Algorithm، Expiry، Issuer و Audience را اعتبارسنجی می‌کند.",
+        "layout": "flow",
+        "items": [
+          [
+            "tile",
+            "Header",
+            "alg / typ",
+            "slate"
+          ],
+          [
+            "tile",
+            "Payload",
+            "claims / exp",
+            "blue"
+          ],
+          [
+            "lock",
+            "Signature",
+            "Integrity",
+            "gold"
+          ],
+          [
+            "server",
+            "Validate",
+            "iss · aud · exp",
+            "mint"
+          ]
+        ],
+        "caption": "Signed ≠ encrypted",
+        "metrics": []
+      },
+      {
+        "title": "OAuth و OIDC",
+        "text": "OAuth اختیار دسترسی را با Scope و Access Token واگذار می‌کند؛ OIDC لایه احراز هویت با ID Token اضافه می‌کند.",
+        "layout": "branch",
+        "items": [
+          [
+            "browser",
+            "User + Client",
+            "Consent / redirect",
+            "blue"
+          ],
+          [
+            "lock",
+            "Identity provider",
+            "Authorization code + PKCE",
+            "gold"
+          ],
+          [
+            "server",
+            "API",
+            "Access token + scope",
+            "mint"
+          ]
+        ],
+        "caption": "Delegated access; identity with OIDC",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 42,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_jwt_slide_1"
+      },
+      {
+        "number": 43,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_session"
+      },
+      {
+        "number": 44,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_jwt_slide_2"
+      },
+      {
+        "number": 45,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_jwt_slide_3"
+      },
+      {
+        "number": 46,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_jwt_slide_4"
+      },
+      {
+        "number": 47,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_oauth"
+      },
+      {
+        "number": 48,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_10"
+      }
+    ]
+  },
+  {
+    "id": "models",
+    "chapter": "database",
+    "title": "مدل‌های پایگاه داده",
+    "en": "Choose storage by workload",
+    "slides": [
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      65,
+      66,
+      67
+    ],
+    "steps": [
+      {
+        "title": "Relational برای داده‌های مرتبط",
+        "text": "در ثبت‌نام، دانشجو و دوره با کلید و تراکنش به هم مرتبط‌اند. PostgreSQL و MySQL قواعد و Join را پشتیبانی می‌کنند.",
+        "layout": "grid",
+        "items": [
+          [
+            "db",
+            "PostgreSQL",
+            "SQL / ACID",
+            "blue"
+          ],
+          [
+            "db",
+            "MySQL",
+            "InnoDB",
+            "mint"
+          ]
+        ],
+        "caption": "Orders & enrollments",
+        "metrics": []
+      },
+      {
+        "title": "Document و Key-value",
+        "text": "MongoDB برای سندهای منعطف، Redis برای دسترسی سریع کلید-مقدار و Cache. Redis را جایگزین پیش‌فرض Ledger نکن.",
+        "layout": "grid",
+        "items": [
+          [
+            "db",
+            "MongoDB",
+            "JSON-like documents",
+            "gold"
+          ],
+          [
+            "cache",
+            "Redis",
+            "key → value",
+            "red"
+          ]
+        ],
+        "caption": "Different access patterns",
+        "metrics": []
+      },
+      {
+        "title": "Query-first و رابطه‌محور",
+        "text": "Cassandra برای Write توزیع‌شده با طراحی براساس Query؛ Neo4j برای پیمایش رابطه‌ها.",
+        "layout": "grid",
+        "items": [
+          [
+            "db",
+            "Cassandra",
+            "Wide-column",
+            "blue"
+          ],
+          [
+            "db",
+            "Neo4j",
+            "Graph",
+            "mint"
+          ]
+        ],
+        "caption": "Data model follows access pattern",
+        "metrics": []
+      },
+      {
+        "title": "ابزارهای تخصصی",
+        "text": "Search Engine برای متن، Time-series برای Metric زمان‌دار و Vector DB برای شباهت Embedding و RAG. منبع حقیقت تراکنش را جدا نگه دار.",
+        "layout": "grid",
+        "items": [
+          [
+            "db",
+            "OpenSearch",
+            "Text / relevance",
+            "blue"
+          ],
+          [
+            "db",
+            "InfluxDB",
+            "Time series",
+            "mint"
+          ],
+          [
+            "db",
+            "Qdrant",
+            "Vector similarity",
+            "gold"
+          ]
+        ],
+        "caption": "Specialized stores",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 51,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_4"
+      },
+      {
+        "number": 52,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_1"
+      },
+      {
+        "number": 53,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_2"
+      },
+      {
+        "number": 54,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_4"
+      },
+      {
+        "number": 55,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_7"
+      },
+      {
+        "number": 56,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_3"
+      },
+      {
+        "number": 57,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_4"
+      },
+      {
+        "number": 58,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_5"
+      },
+      {
+        "number": 59,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_6"
+      },
+      {
+        "number": 60,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_nosql"
+      },
+      {
+        "number": 61,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_specialdb"
+      },
+      {
+        "number": 65,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_7"
+      },
+      {
+        "number": 66,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_1"
+      },
+      {
+        "number": 67,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_8"
+      }
+    ]
+  },
+  {
+    "id": "sql",
+    "chapter": "database",
+    "title": "رابطه، Index و تراکنش",
+    "en": "Relational database",
+    "slides": [
+      55,
+      62,
+      63,
+      64
+    ],
+    "steps": [
+      {
+        "title": "مدل دانشگاه",
+        "text": "Students و Courses رابطه چندبه‌چند دارند. Enrollments با دو Foreign Key این رابطه را برقرار می‌کند.",
+        "layout": "flow",
+        "items": [
+          [
+            "db",
+            "Students",
+            "PK id",
+            "blue"
+          ],
+          [
+            "db",
+            "Enrollments",
+            "FK student / course",
+            "gold"
+          ],
+          [
+            "db",
+            "Courses",
+            "PK id",
+            "mint"
+          ]
+        ],
+        "caption": "Join via junction table",
+        "metrics": []
+      },
+      {
+        "title": "Index برای خواندن پرتکرار",
+        "text": "بدون Index ممکن است تمام ردیف‌ها Scan شوند؛ با Index روی فیلد جست‌وجو، پلن مناسب‌تر می‌شود. Index هزینه نوشتن و Storage دارد.",
+        "layout": "split",
+        "items": [
+          [
+            "db",
+            "Table scan",
+            "Visit many rows",
+            "red"
+          ],
+          [
+            "db",
+            "Index lookup",
+            "Find matching keys",
+            "mint"
+          ]
+        ],
+        "caption": "EXPLAIN قبل و بعد",
+        "metrics": []
+      },
+      {
+        "title": "Atomicity: همه یا هیچ",
+        "text": "ثبت دانشجو و ثبت‌نام باید با هم Commit شوند. اگر Foreign Key نامعتبر است، کل تراکنش Rollback می‌شود.",
+        "layout": "flow",
+        "items": [
+          [
+            "tile",
+            "BEGIN",
+            "Transaction",
+            "blue"
+          ],
+          [
+            "tile",
+            "INSERT student",
+            "OK",
+            "mint"
+          ],
+          [
+            "tile",
+            "INSERT enroll",
+            "Invalid FK",
+            "red"
+          ],
+          [
+            "tile",
+            "ROLLBACK",
+            "No partial data",
+            "gold"
+          ]
+        ],
+        "caption": "ACID · transaction boundary",
+        "metrics": []
+      },
+      {
+        "title": "Volume با Backup فرق دارد",
+        "text": "Volume وضعیت دیتابیس را پس از Container Restart حفظ می‌کند. Backup نسخه مستقل است و Restore باید آزموده شود.",
+        "layout": "flow",
+        "items": [
+          [
+            "db",
+            "Primary DB",
+            "Persistent volume",
+            "blue"
+          ],
+          [
+            "app",
+            "Backup",
+            "Independent copy",
+            "gold"
+          ],
+          [
+            "db",
+            "Restore DB",
+            "Verify records",
+            "mint"
+          ]
+        ],
+        "caption": "Practice recovery, not just persistence",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 55,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_7"
+      },
+      {
+        "number": 62,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_8"
+      },
+      {
+        "number": 63,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_9"
+      },
+      {
+        "number": 64,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_10"
+      }
+    ]
+  },
+  {
+    "id": "cache",
+    "chapter": "cache",
+    "title": "Cache-aside از Miss تا Hit",
+    "en": "Cache lifecycle",
+    "slides": [
+      69,
+      70,
+      71,
+      72,
+      73,
+      74
+    ],
+    "steps": [
+      {
+        "title": "اولین درخواست: Cache خالی",
+        "text": "API کلید product:42 را در Cache می‌جوید. چون داده وجود ندارد، باید به دیتابیس مراجعه کند.",
+        "layout": "cacheMiss",
+        "items": [
+          [
+            "server",
+            "API",
+            "GET product:42",
+            "blue"
+          ],
+          [
+            "cache",
+            "Redis",
+            "MISS",
+            "red"
+          ],
+          [
+            "db",
+            "PostgreSQL",
+            "price=20",
+            "gold"
+          ]
+        ],
+        "caption": "Cache miss",
+        "metrics": [
+          [
+            "Hits",
+            "0"
+          ],
+          [
+            "Misses",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "داده Cache می‌شود",
+        "text": "نتیجه DB با TTL مشخص ذخیره می‌شود تا درخواست بعد به دیتابیس نرسد.",
+        "layout": "cacheFill",
+        "items": [
+          [
+            "server",
+            "API",
+            "200 OK",
+            "blue"
+          ],
+          [
+            "cache",
+            "Redis",
+            "price=20 · TTL 60",
+            "mint"
+          ],
+          [
+            "db",
+            "PostgreSQL",
+            "Source of truth",
+            "gold"
+          ]
+        ],
+        "caption": "Fill cache",
+        "metrics": []
+      },
+      {
+        "title": "درخواست دوم: Cache Hit",
+        "text": "Redis پاسخ را مستقیم برمی‌گرداند؛ بار خواندن DB کمتر می‌شود. TTL فقط مدت اعتبار را محدود می‌کند.",
+        "layout": "cacheHit",
+        "items": [
+          [
+            "server",
+            "API",
+            "GET product:42",
+            "blue"
+          ],
+          [
+            "cache",
+            "Redis",
+            "HIT · price=20",
+            "mint"
+          ],
+          [
+            "db",
+            "DB",
+            "Not queried",
+            "slate"
+          ]
+        ],
+        "caption": "Database bypassed",
+        "metrics": [
+          [
+            "Hits",
+            "1"
+          ],
+          [
+            "Misses",
+            "1"
+          ],
+          [
+            "Hit ratio",
+            "50%"
+          ]
+        ]
+      },
+      {
+        "title": "تغییر قیمت و Invalidation",
+        "text": "DB قیمت جدید 25 را Commit می‌کند. کلید Cache حذف می‌شود، سپس خواندن بعدی مقدار جدید را می‌گیرد.",
+        "layout": "cacheInvalidate",
+        "items": [
+          [
+            "server",
+            "API",
+            "Update price=25",
+            "blue"
+          ],
+          [
+            "db",
+            "PostgreSQL",
+            "COMMIT",
+            "mint"
+          ],
+          [
+            "cache",
+            "Redis",
+            "DEL key",
+            "red"
+          ]
+        ],
+        "caption": "Write to source, invalidate cache",
+        "metrics": []
+      },
+      {
+        "title": "TTL، خطا و Stampede",
+        "text": "پس از انقضای TTL، درخواست دوباره Miss می‌شود. انقضای گروهی فشار بر DB می‌آورد؛ Jitter یا Single-flight و Fallback محدود کمک می‌کند.",
+        "layout": "branch",
+        "items": [
+          [
+            "cache",
+            "Expired key",
+            "TTL=0",
+            "red"
+          ],
+          [
+            "server",
+            "Request A",
+            "Single flight",
+            "mint"
+          ],
+          [
+            "server",
+            "Request B",
+            "Wait / reuse",
+            "blue"
+          ]
+        ],
+        "caption": "Avoid a thundering herd",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 69,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_5"
+      },
+      {
+        "number": 70,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_11"
+      },
+      {
+        "number": 71,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_5"
+      },
+      {
+        "number": 72,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_12"
+      },
+      {
+        "number": 73,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_11"
+      },
+      {
+        "number": 74,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_redisops"
+      }
+    ]
+  },
+  {
+    "id": "queue",
+    "chapter": "messaging",
+    "title": "صف و پردازش غیرهمزمان",
+    "en": "RabbitMQ",
+    "slides": [
+      76,
+      77,
+      78
+    ],
+    "steps": [
+      {
+        "title": "درخواست نباید منتظر کار سنگین بماند",
+        "text": "Checkout نتیجه اولیه را ثبت می‌کند. ارسال اعلان یا تصحیح طولانی به صورت Async انجام می‌شود.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "POST /orders",
+            "blue"
+          ],
+          [
+            "server",
+            "API",
+            "202 Accepted",
+            "mint"
+          ],
+          [
+            "queue",
+            "Broker",
+            "order.created",
+            "gold"
+          ]
+        ],
+        "caption": "Response before background work",
+        "metrics": []
+      },
+      {
+        "title": "RabbitMQ پیام را مسیریابی می‌کند",
+        "text": "Producer پیام را به Exchange می‌دهد، Binding و Routing Key مشخص می‌کنند در کدام Queue قرار گیرد.",
+        "layout": "flow",
+        "items": [
+          [
+            "server",
+            "Producer",
+            "order.created",
+            "blue"
+          ],
+          [
+            "chip",
+            "Exchange",
+            "Routing key",
+            "gold"
+          ],
+          [
+            "queue",
+            "Queue",
+            "orders.email",
+            "mint"
+          ]
+        ],
+        "caption": "Producer → exchange → queue",
+        "metrics": []
+      },
+      {
+        "title": "Consumer کار را انجام می‌دهد",
+        "text": "Worker پیام را دریافت و اثر را ثبت می‌کند. بعد از موفقیت ACK به Broker می‌فرستد تا پیام پاک شود.",
+        "layout": "flow",
+        "items": [
+          [
+            "queue",
+            "Queue",
+            "message A",
+            "gold"
+          ],
+          [
+            "server",
+            "Worker",
+            "Process order",
+            "blue"
+          ],
+          [
+            "tile",
+            "ACK",
+            "Committed",
+            "mint"
+          ]
+        ],
+        "caption": "Acknowledge after effect",
+        "metrics": []
+      },
+      {
+        "title": "Redelivery یعنی ممکن است دوباره برسد",
+        "text": "اگر Worker قبل از ACK از کار بیفتد، پیام دوباره تحویل می‌شود؛ Idempotency جلوی اثر تکراری را می‌گیرد.",
+        "layout": "flow",
+        "items": [
+          [
+            "queue",
+            "Queue",
+            "message A again",
+            "gold"
+          ],
+          [
+            "server",
+            "Worker",
+            "Lookup event ID",
+            "blue"
+          ],
+          [
+            "tile",
+            "Duplicate",
+            "Skip effect · ACK",
+            "mint"
+          ]
+        ],
+        "caption": "At least once needs deduplication",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 76,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_6"
+      },
+      {
+        "number": 77,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_13"
+      },
+      {
+        "number": 78,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_rabbit"
+      }
+    ]
+  },
+  {
+    "id": "retry",
+    "chapter": "messaging",
+    "title": "Retry، DLQ و Stream",
+    "en": "Error handling & Kafka",
+    "slides": [
+      79,
+      80,
+      81,
+      82
+    ],
+    "steps": [
+      {
+        "title": "خطای موقت با Retry محدود",
+        "text": "اگر DB موقتاً قطع است، Worker پس از Backoff دوباره تلاش می‌کند. Jitter همزمانی Retryها را کم می‌کند.",
+        "layout": "flow",
+        "items": [
+          [
+            "queue",
+            "Queue",
+            "message B",
+            "gold"
+          ],
+          [
+            "server",
+            "Worker",
+            "Temporary failure",
+            "red"
+          ],
+          [
+            "queue",
+            "Retry queue",
+            "Backoff + jitter",
+            "blue"
+          ]
+        ],
+        "caption": "Retry only when safe",
+        "metrics": []
+      },
+      {
+        "title": "پیام خراب عقب‌نشینی می‌کند",
+        "text": "پیام Poison پس از سقف تلاش به DLQ منتقل می‌شود. علت را بررسی و فقط پس از اصلاح Replay کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "queue",
+            "Queue",
+            "message C",
+            "gold"
+          ],
+          [
+            "server",
+            "Worker",
+            "3 failed attempts",
+            "red"
+          ],
+          [
+            "queue",
+            "DLQ",
+            "Investigate",
+            "red"
+          ]
+        ],
+        "caption": "No infinite retry",
+        "metrics": []
+      },
+      {
+        "title": "Kafka Stream با Queue فرق دارد",
+        "text": "در Kafka رویداد روی Partition تا Retention باقی می‌ماند. مصرف‌کننده با Offset جلو می‌رود و گروه‌ها می‌توانند مستقل Replay کنند.",
+        "layout": "branch",
+        "items": [
+          [
+            "queue",
+            "Kafka topic",
+            "Partition · ordered events",
+            "blue"
+          ],
+          [
+            "server",
+            "Group A",
+            "Offset 3",
+            "mint"
+          ],
+          [
+            "server",
+            "Group B",
+            "Offset 1",
+            "gold"
+          ]
+        ],
+        "caption": "Independent consumers, replay",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 79,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_kafka"
+      },
+      {
+        "number": 80,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_12"
+      },
+      {
+        "number": 81,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_2"
+      },
+      {
+        "number": 82,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_14"
+      }
+    ]
+  },
+  {
+    "id": "architecture",
+    "chapter": "architecture",
+    "title": "Monolith، Proxy و Microservices",
+    "en": "System architecture",
+    "slides": [
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+    ],
+    "steps": [
+      {
+        "title": "یک Monolith ماژولار",
+        "text": "Frontend و API با ماژول‌های محصول و سفارش در یک Deployable واحدند. نقطه شروع ساده‌ای برای تیم کوچک است.",
+        "layout": "stack",
+        "items": [
+          [
+            "server",
+            "Host",
+            "One deployment",
+            "slate"
+          ],
+          [
+            "platform",
+            "PackStore API",
+            "Products + orders",
+            "blue"
+          ],
+          [
+            "db",
+            "Database",
+            "Durable state",
+            "gold"
+          ]
+        ],
+        "caption": "One deployment, fewer network hops",
+        "metrics": []
+      },
+      {
+        "title": "Reverse Proxy ورودی مشترک",
+        "text": "NGINX HTTPS/Routing را مدیریت و درخواست را به API سالم هدایت می‌کند. CDN فایل عمومی را نزدیک کاربر Cache می‌کند.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "HTTPS",
+            "blue"
+          ],
+          [
+            "server",
+            "NGINX",
+            "Reverse proxy",
+            "gold"
+          ],
+          [
+            "server",
+            "Backend",
+            "API",
+            "mint"
+          ]
+        ],
+        "caption": "Edge routes requests",
+        "metrics": []
+      },
+      {
+        "title": "جداسازی کار سنگین",
+        "text": "Worker مربوط به اعلان یا تصحیح مستقل Scale می‌شود. Broker اتصال زمانی API به Worker را کم می‌کند.",
+        "layout": "flow",
+        "items": [
+          [
+            "server",
+            "API",
+            "Synchronous request",
+            "blue"
+          ],
+          [
+            "queue",
+            "RabbitMQ",
+            "Work queue",
+            "gold"
+          ],
+          [
+            "server",
+            "Worker",
+            "Async processing",
+            "mint"
+          ]
+        ],
+        "caption": "Separate when a bottleneck justifies it",
+        "metrics": []
+      },
+      {
+        "title": "Microservice هزینه جدید دارد",
+        "text": "سرویس‌های مستقل API و Network failure و Distributed consistency جدید دارند. صرفاً برای مد، Monolith را تکه‌تکه نکن.",
+        "layout": "grid",
+        "items": [
+          [
+            "server",
+            "Catalog",
+            "Independent deployment",
+            "blue"
+          ],
+          [
+            "server",
+            "Orders",
+            "Independent deployment",
+            "gold"
+          ],
+          [
+            "server",
+            "Payment",
+            "External boundary",
+            "mint"
+          ],
+          [
+            "db",
+            "State",
+            "Ownership & recovery",
+            "slate"
+          ]
+        ],
+        "caption": "Autonomy vs distributed complexity",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 84,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_7"
+      },
+      {
+        "number": 85,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_15"
+      },
+      {
+        "number": 86,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_13"
+      },
+      {
+        "number": 87,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_16"
+      },
+      {
+        "number": 88,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_17"
+      },
+      {
+        "number": 89,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_6"
+      },
+      {
+        "number": 90,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_18"
+      }
+    ]
+  },
+  {
+    "id": "scale",
+    "chapter": "architecture",
+    "title": "Scaling، Health و Observability",
+    "en": "Routing & resilience",
+    "slides": [
+      90,
+      91,
+      92
+    ],
+    "steps": [
+      {
+        "title": "یک API زیر بار",
+        "text": "Vertical Scaling CPU/RAM ماشین را زیاد می‌کند. Horizontal scaling Replica اضافه می‌کند؛ ابتدا Bottleneck را اندازه بگیر.",
+        "layout": "single",
+        "items": [
+          [
+            "server",
+            "API-1",
+            "CPU 90%",
+            "red"
+          ]
+        ],
+        "caption": "Measure before scaling",
+        "metrics": []
+      },
+      {
+        "title": "توزیع بار میان Replicaها",
+        "text": "Load Balancer درخواست‌ها را بین نمونه‌های سالم توزیع می‌کند. API بهتر است Stateless باشد.",
+        "layout": "branch",
+        "items": [
+          [
+            "server",
+            "Load balancer",
+            "Round robin",
+            "gold"
+          ],
+          [
+            "server",
+            "API-1",
+            "Healthy",
+            "mint"
+          ],
+          [
+            "server",
+            "API-2",
+            "Healthy",
+            "mint"
+          ],
+          [
+            "server",
+            "API-3",
+            "Healthy",
+            "mint"
+          ]
+        ],
+        "caption": "Horizontal scaling",
+        "metrics": [
+          [
+            "Healthy replicas",
+            "3"
+          ]
+        ]
+      },
+      {
+        "title": "Replica ناسالم ترافیک نمی‌گیرد",
+        "text": "Health/Readiness نمونه ناسالم را از مسیر خارج می‌کند. اگر همه ناسالم‌اند، 503 به جای ارسال به Backend خراب.",
+        "layout": "branch",
+        "items": [
+          [
+            "server",
+            "Load balancer",
+            "Healthy only",
+            "gold"
+          ],
+          [
+            "server",
+            "API-1",
+            "Healthy",
+            "mint"
+          ],
+          [
+            "server",
+            "API-2",
+            "Down",
+            "red"
+          ],
+          [
+            "server",
+            "API-3",
+            "Healthy",
+            "mint"
+          ]
+        ],
+        "caption": "Two healthy backends",
+        "metrics": [
+          [
+            "Healthy",
+            "2"
+          ],
+          [
+            "Down",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "Metrics، Logs و Traces",
+        "text": "Metrics روند خطا/Latency، Logs رخداد، Trace مسیر Request را نشان می‌دهد. Request ID را بدون Secret در زنجیره حمل کن.",
+        "layout": "grid",
+        "items": [
+          [
+            "tile",
+            "Metrics",
+            "p95 latency / errors",
+            "blue"
+          ],
+          [
+            "code",
+            "Logs",
+            "request_id=42",
+            "gold"
+          ],
+          [
+            "packet",
+            "Trace",
+            "API → DB → Worker",
+            "mint"
+          ]
+        ],
+        "caption": "Observe behavior across components",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 90,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_18"
+      },
+      {
+        "number": 91,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_scale"
+      },
+      {
+        "number": 92,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_resilience"
+      }
+    ]
+  },
+  {
+    "id": "delivery",
+    "chapter": "workflow",
+    "title": "Git، CI و Artifact",
+    "en": "Development workflow",
+    "slides": [
+      94,
+      95,
+      96,
+      97,
+      98,
+      99
+    ],
+    "steps": [
+      {
+        "title": "تغییر کوچک با Git",
+        "text": "Branch برای تغییر، Commit ثبت نسخه و Pull Request برای Review. main تنها منبع تولید Artifact تأییدشده است.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "Branch",
+            "Change",
+            "blue"
+          ],
+          [
+            "code",
+            "Commit",
+            "SHA",
+            "gold"
+          ],
+          [
+            "code",
+            "PR / Review",
+            "Merge",
+            "mint"
+          ]
+        ],
+        "caption": "Version control",
+        "metrics": []
+      },
+      {
+        "title": "CI جلوی انتشار نسخه خراب را می‌گیرد",
+        "text": "Unit و Integration Test قبل از Build اجرا می‌شوند. اگر Test Fail شد، Pipeline نباید Deploy کند.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "Commit",
+            "ci trigger",
+            "blue"
+          ],
+          [
+            "chip",
+            "Tests",
+            "FAIL",
+            "red"
+          ],
+          [
+            "app",
+            "Build",
+            "Blocked",
+            "slate"
+          ]
+        ],
+        "caption": "Fail fast",
+        "metrics": []
+      },
+      {
+        "title": "Build قابل تکرار",
+        "text": "Build موفق Artifact نسخه‌دار تولید می‌کند. Digest نسبت به Tag تغییرپذیر شناسه مطمئن‌تری برای همان محتواست.",
+        "layout": "flow",
+        "items": [
+          [
+            "chip",
+            "CI build",
+            "Tests passed",
+            "mint"
+          ],
+          [
+            "app",
+            "Image",
+            "Version v1",
+            "gold"
+          ],
+          [
+            "lock",
+            "SHA256",
+            "Immutable digest",
+            "blue"
+          ]
+        ],
+        "caption": "Tested artifact",
+        "metrics": []
+      },
+      {
+        "title": "استقرار دقیقاً همان Artifact",
+        "text": "CD Artifact را از Staging به Production ترویج می‌دهد، نه اینکه دوباره با Dependencyهای احتمالی متفاوت بسازد.",
+        "layout": "flow",
+        "items": [
+          [
+            "app",
+            "Artifact",
+            "Digest A",
+            "gold"
+          ],
+          [
+            "server",
+            "Staging",
+            "Smoke test",
+            "blue"
+          ],
+          [
+            "server",
+            "Production",
+            "Same digest A",
+            "mint"
+          ]
+        ],
+        "caption": "Promote, do not rebuild",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 94,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_course_8"
+      },
+      {
+        "number": 95,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_19"
+      },
+      {
+        "number": 96,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_20"
+      },
+      {
+        "number": 97,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_21"
+      },
+      {
+        "number": 98,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_14"
+      },
+      {
+        "number": 99,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_7"
+      }
+    ]
+  },
+  {
+    "id": "release",
+    "chapter": "workflow",
+    "title": "Rolling، Blue-Green و Canary",
+    "en": "Release strategies",
+    "slides": [
+      100
+    ],
+    "steps": [
+      {
+        "title": "Rolling Update",
+        "text": "Replicaهای قدیمی به تدریج با نسخه جدید جایگزین می‌شوند. Old/New ممکن است همزمان فعال باشند؛ Migration سازگار لازم است.",
+        "layout": "grid",
+        "items": [
+          [
+            "server",
+            "v1",
+            "Old replica",
+            "slate"
+          ],
+          [
+            "server",
+            "v2",
+            "New replica",
+            "mint"
+          ],
+          [
+            "server",
+            "v1",
+            "Old replica",
+            "slate"
+          ],
+          [
+            "server",
+            "v2",
+            "New replica",
+            "mint"
+          ]
+        ],
+        "caption": "Progressive replacement",
+        "metrics": []
+      },
+      {
+        "title": "Blue-Green",
+        "text": "دو محیط کامل داریم. نسخه Green را جدا Test و سپس ترافیک را از Blue به Green Switch می‌کنیم.",
+        "layout": "branch",
+        "items": [
+          [
+            "server",
+            "Router",
+            "Switch traffic",
+            "gold"
+          ],
+          [
+            "server",
+            "Blue v1",
+            "Previous",
+            "blue"
+          ],
+          [
+            "server",
+            "Green v2",
+            "Ready",
+            "mint"
+          ]
+        ],
+        "caption": "Switch after validation",
+        "metrics": []
+      },
+      {
+        "title": "Canary",
+        "text": "ابتدا درصد کمی از ترافیک به v2 می‌رود و Error/Latency مقایسه می‌شود. در صورت مشکل Rollback؛ در صورت سلامت افزایش سهم.",
+        "layout": "branch",
+        "items": [
+          [
+            "server",
+            "Gateway",
+            "Traffic split",
+            "gold"
+          ],
+          [
+            "server",
+            "v1",
+            "95%",
+            "blue"
+          ],
+          [
+            "server",
+            "v2",
+            "5% · monitor",
+            "mint"
+          ]
+        ],
+        "caption": "Small exposure, measured outcome",
+        "metrics": [
+          [
+            "Old",
+            "95%"
+          ],
+          [
+            "New",
+            "5%"
+          ]
+        ]
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 100,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_release"
+      }
+    ]
+  },
+  {
+    "id": "capstone",
+    "chapter": "capstone",
+    "title": "معماری یکپارچه PackStore",
+    "en": "From Zero to Production",
+    "slides": [
+      101,
+      102
+    ],
+    "steps": [
+      {
+        "title": "ثبت سفارش از مرورگر",
+        "text": "Browser درخواست REST می‌فرستد؛ Backend هویت/مجوز و مقدار معتبر را بررسی می‌کند. قیمت از منبع معتبر می‌آید.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "Purchase",
+            "blue"
+          ],
+          [
+            "server",
+            "NGINX",
+            "HTTPS routing",
+            "gold"
+          ],
+          [
+            "lock",
+            "API",
+            "Auth + validation",
+            "mint"
+          ]
+        ],
+        "caption": "No real payments in lab",
+        "metrics": []
+      },
+      {
+        "title": "ثبت پایدار و Cache",
+        "text": "Order به صورت تراکنشی در DB ثبت می‌شود. کلید Idempotency تکرار اثر را کنترل می‌کند و تغییرات Cache با Invalidation هماهنگ می‌شوند.",
+        "layout": "branch",
+        "items": [
+          [
+            "server",
+            "API",
+            "Commit",
+            "blue"
+          ],
+          [
+            "db",
+            "PostgreSQL",
+            "Durable order",
+            "mint"
+          ],
+          [
+            "cache",
+            "Redis",
+            "Invalidate product",
+            "gold"
+          ]
+        ],
+        "caption": "Source of truth in DB",
+        "metrics": []
+      },
+      {
+        "title": "پردازش پس‌زمینه",
+        "text": "رویداد ساختگی order.created در صف منتشر و Worker بدون تماس با مشتری واقعی آن را پردازش می‌کند. Retry و DLQ را بررسی کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "server",
+            "API / Outbox",
+            "Committed order event",
+            "mint"
+          ],
+          [
+            "queue",
+            "RabbitMQ",
+            "order.created",
+            "gold"
+          ],
+          [
+            "server",
+            "Worker",
+            "Fake notification",
+            "blue"
+          ]
+        ],
+        "caption": "Async workflow",
+        "metrics": []
+      },
+      {
+        "title": "تحویل و عملیات",
+        "text": "تست، Build، Image digest، Deploy محلی و بازگشت قابل تکرار. Metrics/Logs/Trace برای اثبات رفتار ثبت کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "Git",
+            "Source",
+            "blue"
+          ],
+          [
+            "chip",
+            "CI",
+            "Tests + build",
+            "gold"
+          ],
+          [
+            "app",
+            "Artifact",
+            "Digest",
+            "mint"
+          ],
+          [
+            "server",
+            "Local deploy",
+            "Health + runbook",
+            "blue"
+          ]
+        ],
+        "caption": "Submit evidence across all seven chapters",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 101,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_22"
+      },
+      {
+        "number": 102,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_reading"
+      }
+    ]
+  }
+]
