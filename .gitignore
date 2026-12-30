@@ -1,5 +1,12 @@
+.env
 __pycache__/
 *.pyc
-*.sqlite*
-.env
-.DS_Store
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.zip
+frontend-backup-*/
+.frontend-stage-*/
+
+# Owner-licensed assets fetched during authorized deployment, never committed.
+/static/assets/

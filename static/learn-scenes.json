@@ -1,8 +1,622 @@
 [
   {
+    "id": "course-problem",
+    "chapter": "software",
+    "title": "مسئلهٔ دوره | From Problem to Production",
+    "en": "Course problem framing",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 چالش پیش‌فروش خودرو | 100 Slots",
+        "text": "ما یک شرکت توسعه نرم‌افزاریم و سفارش ساخت اپلیکیشن پیش‌فروش خودرو داریم. فرض آموزشی: فقط ۱۰۰ خودرو قابل رزرو است و تعداد زیادی کاربر هم‌زمان وارد می‌شوند. از چه جنبه‌هایی باید به مسئله نگاه کنیم تا ظرفیت بیش از حد فروخته نشود، کاربر پاسخ روشن بگیرد و سامانه قابل استقرار، پایدار و امن باشد؟",
+        "layout": "carPresale",
+        "items": [
+          [
+            "browser",
+            "Concurrent visitors",
+            "Many simultaneous arrivals",
+            "blue"
+          ],
+          [
+            "proxy",
+            "Web / API entry",
+            "Requests & admission",
+            "purple"
+          ],
+          [
+            "server",
+            "Reservation app",
+            "Business rules",
+            "mint"
+          ],
+          [
+            "db",
+            "100 available slots",
+            "Illustrative inventory",
+            "gold"
+          ]
+        ],
+        "caption": "تعداد درخواست می‌تواند بسیار بیشتر از ظرفیت باشد. از کدام بخش‌ها باید مسئله را طراحی کنیم؟",
+        "metrics": []
+      },
+      {
+        "title": "02 چهار پرسش دوره | Four Pillars",
+        "text": "پیش از انتخاب یک ابزار یا زبان، به چهار پرسش فکر کنیم: چگونه نرم‌افزار را بسازیم؟ به چه سرویس‌هایی وابسته است؟ چگونه آن را به Production برسانیم؟ در Production چگونه درست، سریع و امن نگهش داریم؟ این چهار مسیر، نقشه یادگیری همین دوره است.",
+        "layout": "coursePillars",
+        "items": [
+          [
+            "code",
+            "Build",
+            "Software",
+            "blue"
+          ],
+          [
+            "db",
+            "Dependencies",
+            "Services",
+            "blue"
+          ],
+          [
+            "app",
+            "Delivery",
+            "Deploy",
+            "blue"
+          ],
+          [
+            "lock",
+            "Reliability",
+            "Security",
+            "blue"
+          ]
+        ],
+        "caption": "چهار نگاه مکمل به یک مسئله؛ از کد تا Production.",
+        "metrics": []
+      },
+      {
+        "title": "03 مسیر کامل درخواست | End-to-End Flow",
+        "text": "درخواست رزرو از مرورگر به Gateway و API می‌رسد. هویت و مجوز بررسی می‌شوند؛ Rate Limit یا صف پذیرش محدود فشار را کنترل می‌کند. قواعد پذیرش باید شفاف باشند، نه وعدهٔ عدالت مطلق.\nDB مرجع ظرفیت است: رزرو اتمیک، قید ظرفیت و idempotency جلوی oversell یا رزرو دوباره را می‌گیرند. Cache فقط برای داده خواندنی و نمایش است. پس از commit، پیام به Queue و Worker می‌رسد.\nپاسخ قطعی رزرو فقط پس از commit معتبر است؛ خطا یا timeout قابل پیگیری می‌ماند. جزئیات تراکنش، API، استقرار، p95، امنیت و rollback در درس‌های بعد می‌آید.",
+        "layout": "carEndToEnd",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "Reservation request",
+            "blue"
+          ],
+          [
+            "proxy",
+            "Edge / Gateway",
+            "Auth + rate limit",
+            "purple"
+          ],
+          [
+            "server",
+            "Reservation API",
+            "Validate + transaction",
+            "mint"
+          ],
+          [
+            "db",
+            "Database",
+            "Atomic capacity",
+            "gold"
+          ],
+          [
+            "cache",
+            "Cache",
+            "Read/display only",
+            "blue"
+          ],
+          [
+            "queue",
+            "Queue",
+            "After commit event",
+            "purple"
+          ],
+          [
+            "server",
+            "Worker",
+            "Async notification",
+            "mint"
+          ]
+        ],
+        "caption": "ظرفیت از DB اتمیک؛ cache برای نمایش، queue پس از commit برای کار async. پاسخ رزرو قطعی بعد از commit.",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": []
+  },
+  {
+    "id": "infra-essentials",
+    "chapter": "software",
+    "title": "مفاهیم پایه زیرساخت و سرویس‌ها | Infrastructure & Web Essentials",
+    "en": "Infrastructure & Web Essentials",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 Server, Host & Hosting",
+        "text": "Server می‌تواند یک دستگاه/VM یا نقش نرم‌افزاری باشد که به درخواست دیگران سرویس می‌دهد. Host محیط یا ماشینی است که Process یا سرویس روی آن اجرا می‌شود؛ Hosting خدمت فراهم‌کردن محیط اجرا و دسترسی شبکه برای وب‌سایت یا اپلیکیشن است. مثال: یک VM ابری میزبان NGINX و اپ فروشگاه است، و شرکت Hosting منابع آن را فراهم می‌کند.",
+        "layout": "grid",
+        "items": [
+          [
+            "server",
+            "Host / VM",
+            "Machine + resources",
+            "blue"
+          ],
+          [
+            "app",
+            "Server role",
+            "Responds to requests",
+            "mint"
+          ],
+          [
+            "platform",
+            "Hosting",
+            "Provisioned service",
+            "purple"
+          ]
+        ],
+        "caption": "Host بستر اجراست؛ Server نقش سرویس‌دهنده است؛ Hosting خدمت فراهم‌کردن این بستر.",
+        "metrics": []
+      },
+      {
+        "title": "02 IP Address, Hostname & Localhost",
+        "text": "IP address آدرس عددی یک رابط شبکه در IP است؛ hostname نام قابل خواندن ماشین/مقصد است و DNS می‌تواند نام را به IP تبدیل کند. localhost نام میزبان محلی است و 127.0.0.1 آدرس IPv4 loopback همان سیستم است. IP خصوصی مانند 192.168.10.5 از اینترنت عمومی مستقیم route نمی‌شود؛ برای نمایش قالب IP عمومی از 203.0.113.10 استفاده می‌کنیم (رزرو مستندات و نه آدرس قابل دسترس عمومی واقعی). یک نام می‌تواند به چند IP resolve شود.",
+        "layout": "grid",
+        "items": [
+          [
+            "platform",
+            "127.0.0.1",
+            "Same host / loopback",
+            "gold"
+          ],
+          [
+            "server",
+            "192.168.10.5",
+            "Private network",
+            "mint"
+          ],
+          [
+            "server",
+            "203.0.113.10",
+            "Public example IP",
+            "blue"
+          ]
+        ],
+        "caption": "Localhost همان دستگاه است؛ IP خصوصی و عمومی حوزه دسترسی متفاوت دارند؛ نام DNS خود IP نیست.",
+        "metrics": []
+      },
+      {
+        "title": "03 Port, Socket & Endpoint",
+        "text": "Port یک شناسه منطقی ۱۶ بیتی در لایه Transport است (۰ تا 65535؛ صفر معمولاً endpoint سرویس عادی نیست). TCP و UDP فضای شماره Port جدا دارند. Socket منبع ارتباطی سیستم‌عامل است؛ Endpoint مقصدی مانند IP:Port همراه با پروتکل است. مثال: اپ فقط روی 127.0.0.1:8080 گوش می‌دهد؛ NGINX روی TCP :443 درخواست عمومی HTTPS را می‌گیرد و به اپ محلی proxy می‌کند. یک Host می‌تواند چند سرویس/Port داشته باشد.",
+        "layout": "infraPorts",
+        "items": [
+          [
+            "browser",
+            "Internet client",
+            "HTTPS",
+            "blue"
+          ],
+          [
+            "proxy",
+            "NGINX :443",
+            "Public listener",
+            "purple"
+          ],
+          [
+            "server",
+            "App :8080",
+            "127.0.0.1 only",
+            "mint"
+          ]
+        ],
+        "caption": "روی یک Host، NGINX روی :443 عمومی است و App روی 127.0.0.1:8080 فقط محلی؛ Port منطقی است نه کانکتور فیزیکی.",
+        "metrics": []
+      },
+      {
+        "title": "04 Domain, DNS & URL",
+        "text": "Domain نام سلسله‌مراتبی وب مثل presale.example است. DNS نام را به رکوردهایی مانند IP تبدیل می‌کند؛ Resolver می‌تواند نتیجه را تا TTL کش کند. URL آدرس کامل یک منبع است و از scheme/host، port اختیاری، path و query تشکیل می‌شود. در https://presale.example:443/courses?id=1، HTTPS نوع ارتباط، host نام مقصد، 443 پورت، /courses مسیر و id=1 Query است. مثال دامنه و IP صرفاً آموزشی‌اند.",
+        "layout": "infraDNS",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "presale.example",
+            "blue"
+          ],
+          [
+            "proxy",
+            "DNS resolver",
+            "Name → IP",
+            "purple"
+          ],
+          [
+            "server",
+            "203.0.113.10:443",
+            "HTTPS endpoint",
+            "mint"
+          ]
+        ],
+        "caption": "Browser ابتدا نام را Resolve می‌کند؛ سپس جداگانه به endpoint با IP و Port متصل می‌شود، DNS خودش مسیر HTTP نیست.",
+        "metrics": []
+      },
+      {
+        "title": "05 Client, Server & Request–Response",
+        "text": "Client درخواست می‌فرستد و Server آن را پردازش می‌کند و Response برمی‌گرداند. Browser یا اپ موبایل می‌تواند Client باشد؛ Backend می‌تواند API Server باشد. مثال: مرورگر GET /courses می‌فرستد و سرور HTML/JSON و status 200 برمی‌گرداند. Client-side و Server-side در درس بعدی وب دقیق‌تر بررسی می‌شوند.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Browser / App",
+            "blue"
+          ],
+          [
+            "packet",
+            "Request",
+            "GET /courses",
+            "gold"
+          ],
+          [
+            "server",
+            "Server",
+            "Process request",
+            "purple"
+          ],
+          [
+            "browser",
+            "Response to Client",
+            "200 + HTML/JSON",
+            "mint"
+          ]
+        ],
+        "caption": "Client درخواست می‌دهد، Server منطق را اجرا می‌کند و پاسخ به همان Client می‌رسد.",
+        "metrics": []
+      },
+      {
+        "title": "06 Protocol | پروتکل",
+        "text": "Protocol مجموعه قواعد ارتباطی است: طرفین درباره قالب داده، معنا و نحوه ارسال توافق دارند. HTTP برای پیام‌های وب، TCP برای ارتباط جریان بایت قابل اعتماد و UDP برای ارسال Datagram بدون تضمین تحویل در خود پروتکل است. این‌ها در لایه‌های متفاوت‌اند؛ HTTP معمولاً روی TCP یا QUIC (روی UDP) کار می‌کند.",
+        "layout": "grid",
+        "items": [
+          [
+            "packet",
+            "HTTP",
+            "Web messages",
+            "purple"
+          ],
+          [
+            "platform",
+            "TCP",
+            "Reliable byte stream",
+            "mint"
+          ],
+          [
+            "platform",
+            "UDP",
+            "Datagrams",
+            "gold"
+          ]
+        ],
+        "caption": "پروتکل زبان توافق‌شده ارتباط است؛ کاربرد HTTP با نقش TCP و UDP یکسان نیست.",
+        "metrics": []
+      },
+      {
+        "title": "07 HTTP & HTTPS",
+        "text": "HTTP (Hypertext Transfer Protocol) قرارداد درخواست/پاسخ وب است. HTTPS یعنی HTTP روی TLS برای حفاظت از داده در مسیر و اعتبارسنجی هویت سرور در شرایط معمول. پورت‌های پیش‌فرض 80 و 443 هستند، اما سرویس می‌تواند Port دیگری داشته باشد. HTTPS جایگزین validation، authentication یا authorization برنامه نیست.",
+        "layout": "grid",
+        "items": [
+          [
+            "packet",
+            "HTTP :80",
+            "Web message",
+            "gold"
+          ],
+          [
+            "lock",
+            "HTTPS :443",
+            "HTTP + TLS",
+            "mint"
+          ]
+        ],
+        "caption": "HTTPS پیام HTTP را در کانال حفاظت‌شده TLS حمل می‌کند؛ منطق مجوز برنامه جداگانه است.",
+        "metrics": []
+      },
+      {
+        "title": "08 OS, Process & Service",
+        "text": "سیستم‌عامل (OS) منابع CPU/RAM/Disk/Network را مدیریت می‌کند. Process نمونه در حال اجرای یک برنامه با PID و منابع خود است. Service یک قابلیت پایدار سرویس‌دهنده است که ممکن است یک یا چند Process داشته باشد و با Service Manager مدیریت شود. مثال: Linux، Process اجرای app و سرویس nginx.",
+        "layout": "hostProcess",
+        "items": [
+          [
+            "server",
+            "Linux host",
+            "CPU / RAM / Disk",
+            "blue"
+          ],
+          [
+            "platform",
+            "OS",
+            "Resource manager",
+            "purple"
+          ],
+          [
+            "app",
+            "Process / Service",
+            "PID + listener",
+            "mint"
+          ]
+        ],
+        "caption": "OS منابع می‌دهد، Process اجرای برنامه است و Service قابلیت سرویس‌دهی را فراهم می‌کند.",
+        "metrics": []
+      },
+      {
+        "title": "09 Web Server, App Server & Runtime",
+        "text": "Web Server مثل NGINX یا Apache فایل/درخواست HTTP را پاسخ می‌دهد و می‌تواند reverse proxy باشد. Application Server/Runtime برنامه و منطق آن را اجرا می‌کنند؛ مثال FastAPI با Uvicorn در Python یا Node.js برای JavaScript. Runtime محیط اجرای کد است؛ همه Runtimeها الزاماً Web Server نیستند.",
+        "layout": "infraWebRuntime",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "HTTP/S",
+            "blue"
+          ],
+          [
+            "proxy",
+            "Web server",
+            "Static / reverse proxy",
+            "purple"
+          ],
+          [
+            "server",
+            "App server",
+            "Application logic",
+            "mint"
+          ],
+          [
+            "chip",
+            "Runtime",
+            "Python / Node.js",
+            "gold"
+          ]
+        ],
+        "caption": "Web Server ترافیک را مدیریت می‌کند؛ App Server و Runtime منطق برنامه را اجرا می‌کنند.",
+        "metrics": []
+      },
+      {
+        "title": "10 Network & Firewall",
+        "text": "Network مسیر ارتباط بین Hostها را فراهم می‌کند. Firewall طبق قواعد آدرس، Port، پروتکل و گاهی وضعیت اتصال اجازه یا رد ترافیک می‌دهد. مثال: اجازه HTTPS روی 443 به NGINX و عدم باز کردن Port دیتابیس به اینترنت. Firewall مکمل احراز هویت و مجوز برنامه است، نه جایگزین آن‌ها.",
+        "layout": "branch",
+        "items": [
+          [
+            "proxy",
+            "Firewall",
+            "Network policy",
+            "purple"
+          ],
+          [
+            "server",
+            "Web :443",
+            "Allowed public",
+            "mint"
+          ],
+          [
+            "db",
+            "DB :5432",
+            "Not public",
+            "red"
+          ]
+        ],
+        "caption": "Firewall مسیر عمومی لازم را اجازه می‌دهد و مسیر غیرضروری مثل DB عمومی را رد می‌کند.",
+        "metrics": []
+      },
+      {
+        "title": "11 Storage, Database, Cache, Queue & CDN",
+        "text": "Storage برای ذخیره فایل/داده پایدار، Database برای داده ساختاریافته و Query، Cache برای پاسخ سریع و موقت، Queue برای پیام/کار غیرهم‌زمان، CDN برای نزدیک‌کردن محتوای قابل cache به کاربر است. مثال فروشگاه: تصویر در Storage، رزرو در DB، لیست مدل خودرو در Cache، ایمیل در Queue و فایل‌های عمومی در CDN. جزئیات هرکدام در فصل‌های بعدی است.",
+        "layout": "infraMap",
+        "items": [
+          [
+            "tile",
+            "Storage",
+            "Images / files",
+            "blue"
+          ],
+          [
+            "db",
+            "Database",
+            "Reservations / queries",
+            "mint"
+          ],
+          [
+            "cache",
+            "Cache",
+            "Temporary fast data",
+            "gold"
+          ],
+          [
+            "queue",
+            "Queue",
+            "Background jobs",
+            "purple"
+          ],
+          [
+            "cache",
+            "CDN",
+            "Public static assets",
+            "blue"
+          ]
+        ],
+        "caption": "هر سرویس نقش متفاوت دارد؛ Cache و CDN معمولاً جای منبع اصلی داده پایدار نیستند.",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "RFC 6335 · Transport port numbers",
+        "url": "https://www.rfc-editor.org/rfc/rfc6335"
+      },
+      {
+        "title": "RFC 1918 · Private address space",
+        "url": "https://www.rfc-editor.org/rfc/rfc1918"
+      },
+      {
+        "title": "RFC 3986 · URI syntax",
+        "url": "https://www.rfc-editor.org/rfc/rfc3986"
+      },
+      {
+        "title": "IANA · IPv4 special-purpose addresses",
+        "url": "https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml"
+      },
+      {
+        "title": "RFC 5737 · Example IPv4 addresses",
+        "url": "https://www.rfc-editor.org/rfc/rfc5737"
+      }
+    ]
+  },
+  {
+    "id": "terms",
+    "chapter": "software",
+    "title": "مفاهیم تکنیکال برنامه‌نویسی | Programming Terminology",
+    "en": "Programming terminology",
+    "slides": [
+      6,
+      7,
+      8
+    ],
+    "steps": [
+      {
+        "title": "Variable و Data types",
+        "text": "متغیر نام یک مقدار است: stock=100 و eligible=True. Type مشخص می‌کند چه عملیات و معنایی برای مقدار وجود دارد.",
+        "layout": "grid",
+        "items": [
+          [
+            "tile",
+            "stock",
+            "int · 100",
+            "blue"
+          ],
+          [
+            "tile",
+            "eligible",
+            "bool · true",
+            "mint"
+          ],
+          [
+            "tile",
+            "model",
+            "str · Sedan",
+            "gold"
+          ]
+        ],
+        "caption": "نام، نوع، مقدار",
+        "metrics": []
+      },
+      {
+        "title": "Conditional control flow",
+        "text": "شرط stock > 0 and eligible نتیجه Boolean دارد. اگر True باشد اجازه درخواست رزرو داریم؛ کنترل نهایی موجودی در DB است.",
+        "layout": "branch",
+        "items": [
+          [
+            "chip",
+            "stock > 0 && eligible",
+            "Condition",
+            "gold"
+          ],
+          [
+            "platform",
+            "Can reserve",
+            "True",
+            "mint"
+          ],
+          [
+            "platform",
+            "Reject",
+            "False",
+            "red"
+          ]
+        ],
+        "caption": "if / else",
+        "metrics": []
+      },
+      {
+        "title": "Loop و Function",
+        "text": "فهرست مدل‌های خودرو را پیمایش می‌کنیم؛ تابع quote_deposit مبلغ نمونه پیش‌پرداخت را برمی‌گرداند.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "car_models[]",
+            "List",
+            "blue"
+          ],
+          [
+            "chip",
+            "quote_deposit()",
+            "Function",
+            "gold"
+          ],
+          [
+            "tile",
+            "Deposit",
+            "Return value",
+            "mint"
+          ]
+        ],
+        "caption": "Loop → function → result",
+        "metrics": []
+      },
+      {
+        "title": "Data structures",
+        "text": "List ترتیب را نگه می‌دارد، Map مقدار را با Key پیدا می‌کند و Set تکراری‌ها را حذف می‌کند. None یعنی نبود مقدار، نه صفر.",
+        "layout": "grid",
+        "items": [
+          [
+            "tile",
+            "List",
+            "Sedan, SUV",
+            "blue"
+          ],
+          [
+            "tile",
+            "Map",
+            "Sedan → 60",
+            "gold"
+          ],
+          [
+            "tile",
+            "Set",
+            "unique reservation IDs",
+            "mint"
+          ],
+          [
+            "tile",
+            "None",
+            "no value",
+            "slate"
+          ]
+        ],
+        "caption": "چهار نوع سازماندهی داده",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "number": 6,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_1_20261227"
+      },
+      {
+        "number": 7,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_2_20261227"
+      },
+      {
+        "number": 8,
+        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_3_20261227"
+      }
+    ]
+  },
+  {
     "id": "source",
     "chapter": "software",
-    "title": "از سورس‌کد تا پردازش",
+    "title": "چرخهٔ اجرای برنامه | Source to Execution",
     "en": "Source → Process",
     "slides": [
       12,
@@ -10,8 +624,8 @@
     ],
     "steps": [
       {
-        "title": "کد هنوز برنامه در حال اجرا نیست",
-        "text": "فایل main.py مجموعه‌ای از دستورهای قابل خواندن است. سیستم‌عامل این متن را مستقیماً به عنوان دستور پردازنده اجرا نمی‌کند.",
+        "title": "سورس‌کد و پردازش | Source vs Process",
+        "text": "فایل main.py مجموعه‌ای از دستورهای قابل خواندن است. سیستم‌عامل این متن را مستقیماً به عنوان دستور پردازنده اجرا نمی‌کند. سورس و Process سرویس car-reservation را در نظر بگیر.",
         "layout": "single",
         "items": [
           [
@@ -34,8 +648,8 @@
         ]
       },
       {
-        "title": "Runtime کد را اجرا می‌کند",
-        "text": "در مثال Python، CPython سورس را به Bytecode تبدیل و روی ماشین مجازی اجرا می‌کند. Runtime خودش یک برنامه است.",
+        "title": "Runtime و اجرای کد",
+        "text": "در مثال Python، CPython سورس را به Bytecode تبدیل و روی ماشین مجازی اجرا می‌کند. Runtime خودش یک برنامه است. سورس و Process سرویس car-reservation را در نظر بگیر.",
         "layout": "flow",
         "items": [
           [
@@ -67,8 +681,8 @@
         "metrics": []
       },
       {
-        "title": "سیستم‌عامل Process می‌سازد",
-        "text": "هنگام اجرای python main.py، سیستم‌عامل حافظه، PID و منابع را در اختیار یک پردازش قرار می‌دهد. برنامه حالا اجرا می‌شود.",
+        "title": "ایجاد Process توسط سیستم‌عامل",
+        "text": "هنگام اجرای python main.py، سیستم‌عامل حافظه، PID و منابع را در اختیار یک پردازش قرار می‌دهد. برنامه حالا اجرا می‌شود. سورس و Process سرویس car-reservation را در نظر بگیر.",
         "layout": "stack",
         "items": [
           [
@@ -109,8 +723,8 @@
         ]
       },
       {
-        "title": "چرا در Production اجرا نمی‌شود؟",
-        "text": "اگر Runtime یا Dependency لازم وجود نداشته باشد، همان سورس سالم اجرا نمی‌شود. ابتدا نسخه Runtime و Artifact را بررسی کن.",
+        "title": "عیب‌یابی اجرای Production",
+        "text": "اگر Runtime یا Dependency لازم وجود نداشته باشد، همان سورس سالم اجرا نمی‌شود. ابتدا نسخه Runtime و Artifact را بررسی کن. سورس و Process سرویس car-reservation را در نظر بگیر.",
         "layout": "flow",
         "items": [
           [
@@ -157,150 +771,9 @@
     ]
   },
   {
-    "id": "terms",
-    "chapter": "software",
-    "title": "متغیر، نوع داده و Flow",
-    "en": "Variables & Control flow",
-    "slides": [
-      6,
-      7,
-      8
-    ],
-    "steps": [
-      {
-        "title": "داده را به نام می‌شناسیم",
-        "text": "متغیر نام یک مقدار است: retries=3 و healthy=True. Type مشخص می‌کند چه عملیات و معنایی برای مقدار وجود دارد.",
-        "layout": "grid",
-        "items": [
-          [
-            "tile",
-            "retries",
-            "int · 3",
-            "blue"
-          ],
-          [
-            "tile",
-            "healthy",
-            "bool · true",
-            "mint"
-          ],
-          [
-            "tile",
-            "host",
-            "str · api-1",
-            "gold"
-          ]
-        ],
-        "caption": "نام، نوع، مقدار",
-        "metrics": []
-      },
-      {
-        "title": "شرط مسیر اجرا را انتخاب می‌کند",
-        "text": "عبارت retries < 3 نتیجه Boolean دارد. اگر True باشد Retry می‌کنیم، در غیر این صورت Fail را ثبت می‌کنیم.",
-        "layout": "branch",
-        "items": [
-          [
-            "chip",
-            "retries < 3",
-            "Condition",
-            "gold"
-          ],
-          [
-            "platform",
-            "Retry",
-            "True",
-            "mint"
-          ],
-          [
-            "platform",
-            "Fail",
-            "False",
-            "red"
-          ]
-        ],
-        "caption": "if / else",
-        "metrics": []
-      },
-      {
-        "title": "Loop و Function تکرار را مدیریت می‌کنند",
-        "text": "فهرست سرورها را پیمایش می‌کنیم و برای هر hostname تابع check_health را صدا می‌زنیم. Function نتیجه برمی‌گرداند.",
-        "layout": "flow",
-        "items": [
-          [
-            "code",
-            "servers[]",
-            "List",
-            "blue"
-          ],
-          [
-            "chip",
-            "check_health()",
-            "Function",
-            "gold"
-          ],
-          [
-            "tile",
-            "Status",
-            "Return value",
-            "mint"
-          ]
-        ],
-        "caption": "Loop → function → result",
-        "metrics": []
-      },
-      {
-        "title": "ساختار مناسب داده",
-        "text": "List ترتیب را نگه می‌دارد، Map مقدار را با Key پیدا می‌کند و Set تکراری‌ها را حذف می‌کند. None یعنی نبود مقدار، نه صفر.",
-        "layout": "grid",
-        "items": [
-          [
-            "tile",
-            "List",
-            "api-1, api-2",
-            "blue"
-          ],
-          [
-            "tile",
-            "Map",
-            "port → 8080",
-            "gold"
-          ],
-          [
-            "tile",
-            "Set",
-            "unique hosts",
-            "mint"
-          ],
-          [
-            "tile",
-            "None",
-            "no value",
-            "slate"
-          ]
-        ],
-        "caption": "چهار نوع سازماندهی داده",
-        "metrics": []
-      }
-    ],
-    "sourceRefs": [
-      {
-        "number": 6,
-        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_1_20261227"
-      },
-      {
-        "number": 7,
-        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_2_20261227"
-      },
-      {
-        "number": 8,
-        "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_3_20261227"
-      }
-    ]
-  },
-  {
     "id": "build",
     "chapter": "software",
-    "title": "مدل‌های کامپایل و اجرا",
+    "title": "مدل‌های اجرا و استک‌های برنامه‌نویسی",
     "en": "AOT · Bytecode · JIT · Transpile",
     "slides": [
       14,
@@ -320,8 +793,8 @@
     ],
     "steps": [
       {
-        "title": "AOT: ساخت پیش از اجرا",
-        "text": "go build پیش از اجرا یک باینری Native برای معماری و سیستم‌عامل هدف می‌سازد. Runtime لازم ممکن است داخل برنامه لینک شده باشد.",
+        "title": "AOT Compilation",
+        "text": "go build پیش از اجرا یک باینری Native برای معماری و سیستم‌عامل هدف می‌سازد. Runtime لازم ممکن است داخل برنامه لینک شده باشد. نمونه برنامه ظرفیت باقی‌مانده خودرو را بررسی می‌کند.",
         "layout": "flow",
         "items": [
           [
@@ -347,8 +820,8 @@
         "metrics": []
       },
       {
-        "title": "Bytecode: خروجی میانی",
-        "text": "javac فایل Java را به .class تبدیل می‌کند. Bytecode زبان دستور ماشین مجازی JVM است، نه الزاماً CPU میزبان.",
+        "title": "Bytecode",
+        "text": "javac فایل Java را به .class تبدیل می‌کند. Bytecode زبان دستور ماشین مجازی JVM است، نه الزاماً CPU میزبان. نمونه برنامه ظرفیت باقی‌مانده خودرو را بررسی می‌کند.",
         "layout": "flow",
         "items": [
           [
@@ -380,8 +853,8 @@
         "metrics": []
       },
       {
-        "title": "JIT: کامپایل در زمان اجرا",
-        "text": "JVM قسمت‌هایی از Bytecode را تفسیر می‌کند و مسیرهای پرتکرار را با JIT به کد ماشین بهینه تبدیل می‌کند.",
+        "title": "JIT Compilation",
+        "text": "JVM قسمت‌هایی از Bytecode را تفسیر می‌کند و مسیرهای پرتکرار را با JIT به کد ماشین بهینه تبدیل می‌کند. نمونه برنامه ظرفیت باقی‌مانده خودرو را بررسی می‌کند.",
         "layout": "branch",
         "items": [
           [
@@ -407,8 +880,8 @@
         "metrics": []
       },
       {
-        "title": "Transpile: سورس به سورس",
-        "text": "tsc کد TypeScript را به JavaScript تبدیل می‌کند. مرورگر سپس JS را در Engine خودش اجرا می‌کند.",
+        "title": "Transpilation",
+        "text": "tsc کد TypeScript را به JavaScript تبدیل می‌کند. مرورگر سپس JS را در Engine خودش اجرا می‌کند. نمونه برنامه ظرفیت باقی‌مانده خودرو را بررسی می‌کند.",
         "layout": "flow",
         "items": [
           [
@@ -440,8 +913,8 @@
         "metrics": []
       },
       {
-        "title": "استک را براساس مسئله انتخاب کن",
-        "text": "Go/Rust برای CLI و Cloud Native، Java/.NET برای Backend تایپ‌شده، Python برای Automation و داده و JS/TS برای Web رایج‌اند. معیار واقعی Runtime، Artifact و Trade-off است.",
+        "title": "انتخاب Programming Stack",
+        "text": "Go/Rust برای CLI و Cloud Native، Java/.NET برای Backend تایپ‌شده، Python برای Automation و داده و JS/TS برای Web رایج‌اند. معیار واقعی Runtime، Artifact و Trade-off است. نمونه برنامه ظرفیت باقی‌مانده خودرو را بررسی می‌کند.",
         "layout": "grid",
         "items": [
           [
@@ -535,7 +1008,7 @@
   {
     "id": "memory",
     "chapter": "software",
-    "title": "Process، Thread، Stack و Heap",
+    "title": "فرایند، Thread و حافظه",
     "en": "Memory & Concurrency",
     "slides": [
       16,
@@ -543,8 +1016,8 @@
     ],
     "steps": [
       {
-        "title": "یک برنامه، یک فضای آدرس",
-        "text": "هر Process فضای آدرس مجزا دارد و سیستم‌عامل PID و منابعش را مدیریت می‌کند.",
+        "title": "فضای آدرس Process",
+        "text": "هر Process فضای آدرس مجزا دارد و سیستم‌عامل PID و منابعش را مدیریت می‌کند. در API پیش‌فروش، درخواست‌های هم‌زمان منابع و حافظه مصرف می‌کنند؛ ظرفیت نهایی در DB است.",
         "layout": "memory",
         "items": [
           [
@@ -579,8 +1052,8 @@
         ]
       },
       {
-        "title": "Threadها حافظه مشترک دارند",
-        "text": "Thread دوم Stack خودش را دارد ولی Heap مشترک است. تغییر همزمان داده مشترک می‌تواند Race Condition ایجاد کند.",
+        "title": "Thread و حافظه مشترک",
+        "text": "Thread دوم Stack خودش را دارد ولی Heap مشترک است. تغییر همزمان داده مشترک می‌تواند Race Condition ایجاد کند. در API پیش‌فروش، درخواست‌های هم‌زمان منابع و حافظه مصرف می‌کنند؛ ظرفیت نهایی در DB است.",
         "layout": "memory",
         "items": [
           [
@@ -621,8 +1094,8 @@
         ]
       },
       {
-        "title": "Process دیگر حافظه جدا دارد",
-        "text": "Process B فضای آدرس مستقل دارد؛ اشتراک داده بین Processها نیازمند IPC یا حافظه اشتراکی مشخص است.",
+        "title": "جداسازی فضای آدرس Process",
+        "text": "Process B فضای آدرس مستقل دارد؛ اشتراک داده بین Processها نیازمند IPC یا حافظه اشتراکی مشخص است. در API پیش‌فروش، درخواست‌های هم‌زمان منابع و حافظه مصرف می‌کنند؛ ظرفیت نهایی در DB است.",
         "layout": "split",
         "items": [
           [
@@ -651,8 +1124,8 @@
         ]
       },
       {
-        "title": "OOM حتی با CPU کم",
-        "text": "اشیای باقی‌مانده در Heap می‌توانند مصرف حافظه را افزایش دهند. با رسیدن به محدودیت، OS یا Container ممکن است پردازش را OOMKill کند.",
+        "title": "Memory pressure و OOM",
+        "text": "اشیای باقی‌مانده در Heap می‌توانند مصرف حافظه را افزایش دهند. با رسیدن به محدودیت، OS یا Container ممکن است پردازش را OOMKill کند. در API پیش‌فروش، درخواست‌های هم‌زمان منابع و حافظه مصرف می‌کنند؛ ظرفیت نهایی در DB است.",
         "layout": "stack",
         "items": [
           [
@@ -692,7 +1165,7 @@
   {
     "id": "oop",
     "chapter": "software",
-    "title": "کلاس، خطا و وابستگی",
+    "title": "شیءگرایی، مدیریت خطا و وابستگی‌ها",
     "en": "Code organization",
     "slides": [
       9,
@@ -703,46 +1176,46 @@
     ],
     "steps": [
       {
-        "title": "کلاس نقشه ساخت است",
-        "text": "Class Server مشخص می‌کند هر نمونه چه Attribute و Method دارد؛ Object یک نمونه واقعی با host و state مخصوص خودش است.",
+        "title": "Class و Object",
+        "text": "Class Reservation مشخص می‌کند هر نمونه چه Attribute و Method دارد؛ هر Object مدل و تعداد یا وضعیت مستقل دارد.",
         "layout": "branch",
         "items": [
           [
             "code",
-            "class Server",
+            "class Reservation",
             "Blueprint",
             "gold"
           ],
           [
-            "server",
-            "api-1",
-            "healthy=True",
+            "tile",
+            "R-1",
+            "Sedan · pending",
             "mint"
           ],
           [
-            "server",
-            "api-2",
-            "healthy=False",
-            "red"
+            "tile",
+            "R-2",
+            "SUV · confirmed",
+            "blue"
           ]
         ],
         "caption": "One type · multiple instances",
         "metrics": []
       },
       {
-        "title": "Exception مسیر عادی را قطع می‌کند",
+        "title": "Exception Handling",
         "text": "خطای Runtime باید در نقطه مناسب مدیریت شود. Stack Trace مسیر فراخوانی را مشخص می‌کند و Unit Test رفتار را قبل از استقرار بررسی می‌کند.",
         "layout": "flow",
         "items": [
           [
             "chip",
-            "handler()",
+            "reserve()",
             "Call",
             "blue"
           ],
           [
             "chip",
-            "parse_port()",
+            "SoldOutError",
             "Exception",
             "red"
           ],
@@ -784,7 +1257,7 @@
         "metrics": []
       },
       {
-        "title": "محیط اجرا باید مشخص باشد",
+        "title": "Runtime و Dependencies",
         "text": "Runtime، Dependencyهای قفل‌شده و Config در محیط توسعه و تولید باید سازگار باشند. Secret واقعی داخل Repo قرار نمی‌گیرد.",
         "layout": "stack",
         "items": [
@@ -808,7 +1281,7 @@
           ],
           [
             "tile",
-            "APP_PORT",
+            "RESERVATION_PORT",
             "External config",
             "gold"
           ]
@@ -843,7 +1316,7 @@
   {
     "id": "http",
     "chapter": "web",
-    "title": "مرورگر، Backend و HTTP",
+    "title": "مبانی وب و چرخه HTTP",
     "en": "Web fundamentals",
     "slides": [
       33,
@@ -856,8 +1329,8 @@
     ],
     "steps": [
       {
-        "title": "Frontend رابط است",
-        "text": "مرورگر HTML، CSS و JavaScript را اجرا می‌کند. برای دریافت محصولات از Backend درخواست HTTP می‌فرستد.",
+        "title": "Frontend و Backend",
+        "text": "مرورگر HTML، CSS و JavaScript را اجرا می‌کند. برای دریافت مدل‌های خودرو از Backend درخواست HTTP می‌فرستد. کاربر از presale.example مدل‌ها یا وضعیت رزرو را می‌بیند.",
         "layout": "flow",
         "items": [
           [
@@ -873,18 +1346,51 @@
             "blue"
           ]
         ],
-        "caption": "GET /products",
+        "caption": "GET /cars",
         "metrics": []
       },
       {
-        "title": "Request اجزای مشخص دارد",
-        "text": "Method + Path + Headers + Body. Content-Type نوع بدنه را تعریف می‌کند و Accept فرمت مورد انتظار پاسخ را.",
+        "title": "DNS Resolution و Cache",
+        "text": "قبل از HTTP، مرورگر یا سیستم نام دامنه را به آدرس شبکه تبدیل می‌کند. Recursive resolver از cache استفاده می‌کند؛ در cache miss مسیر DNS upstream را دنبال می‌کند. TTL زمان اعتبار رکورد را محدود می‌کند. شکل یک مسیر ساده‌شده برای آموزش است. کاربر از presale.example مدل‌ها یا وضعیت رزرو را می‌بیند.",
+        "layout": "dns",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "Name lookup",
+            "blue"
+          ],
+          [
+            "chip",
+            "Recursive resolver",
+            "Cache + TTL",
+            "purple"
+          ],
+          [
+            "server",
+            "Authoritative DNS",
+            "Record on miss",
+            "mint"
+          ],
+          [
+            "cache",
+            "Resolver cache",
+            "Cached answer",
+            "gold"
+          ]
+        ],
+        "caption": "Cache hit → پاسخ سریع؛ cache miss → resolver از مسیر DNS upstream رکورد را پیدا و با TTL ذخیره می‌کند.",
+        "metrics": []
+      },
+      {
+        "title": "ساختار HTTP Request",
+        "text": "Method + Path + Headers + Body. Content-Type نوع بدنه را تعریف می‌کند و Accept فرمت مورد انتظار پاسخ را. کاربر از presale.example مدل‌ها یا وضعیت رزرو را می‌بیند.",
         "layout": "flow",
         "items": [
           [
             "browser",
             "Browser",
-            "POST /orders",
+            "POST /reservations",
             "blue"
           ],
           [
@@ -900,12 +1406,12 @@
             "mint"
           ]
         ],
-        "caption": "POST /orders · application/json",
+        "caption": "POST /reservations · application/json",
         "metrics": []
       },
       {
-        "title": "Response هم قرارداد دارد",
-        "text": "Status 201 یعنی منبع ایجاد شد؛ Header نوع داده را می‌گوید و Body نتیجه JSON را حمل می‌کند.",
+        "title": "ساختار HTTP Response",
+        "text": "Status 201 یعنی منبع ایجاد شد؛ Header نوع داده را می‌گوید و Body نتیجه JSON را حمل می‌کند. کاربر از presale.example مدل‌ها یا وضعیت رزرو را می‌بیند.",
         "layout": "reverse",
         "items": [
           [
@@ -923,7 +1429,7 @@
           [
             "server",
             "API",
-            "Order persisted",
+            "Reservation persisted",
             "gold"
           ]
         ],
@@ -931,8 +1437,8 @@
         "metrics": []
       },
       {
-        "title": "خطاها از لایه‌های مختلف‌اند",
-        "text": "400 ورودی نامعتبر؛ 401 هویت نامشخص؛ 403 مجوز ناکافی؛ 502/503/504 خطاهای upstream و دسترس‌پذیری. ابتدا HTTP Status و Log را ببین.",
+        "title": "HTTP Status Codes",
+        "text": "400 ورودی نامعتبر؛ 401 هویت نامشخص؛ 403 مجوز ناکافی؛ 502/503/504 خطاهای upstream و دسترس‌پذیری. ابتدا HTTP Status و Log را ببین. کاربر از presale.example مدل‌ها یا وضعیت رزرو را می‌بیند.",
         "layout": "grid",
         "items": [
           [
@@ -990,9 +1496,232 @@
     ]
   },
   {
+    "id": "client-server",
+    "chapter": "web",
+    "title": "Client-side vs Server-side",
+    "en": "Browser vs server",
+    "slides": [],
+    "steps": [
+      {
+        "title": "Client-side vs Server-side",
+        "text": "Client-side در مرورگر/کاربر اجرا می‌شود؛ Server-side در محیط مورد اعتماد ارائه‌دهنده سرویس اجرا می‌شود. Client UI/DOM و UX validation؛ Server اعتبارسنجی قطعی، Auth/Authorization، DB و Secrets؛ CSR/SSR محل render را مشخص می‌کنند. در مثال آموزشی رزرو ناوگان، تعداد ۱ تا ۱۰ خودرو مجاز است؛ اعتبارسنجی Schema جای کنترل هویت و ظرفیت واقعی در DB را نمی‌گیرد.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Direct HTTP",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Result",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Client-side vs Server-side · Production scenario",
+        "metrics": []
+      }
+    ],
+    "topicKeys": [
+      "clientserver"
+    ],
+    "sourceRefs": []
+  },
+  {
+    "id": "cms-web",
+    "chapter": "web",
+    "title": "CMS و معماری وب‌سایت‌ها | CMS & Website Architectures",
+    "en": "CMS & Website Architectures",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 CMS | مدیریت و انتشار محتوا",
+        "text": "Content Management System نرم‌افزاری برای ساخت، ویرایش، سازمان‌دهی و انتشار محتواست؛ نویسنده یا مدیر سایت می‌تواند از پنل، مقاله/صفحه/رسانه را مدیریت کند بدون اینکه برای هر تغییر HTML بنویسد. در عملیات، دسترسی نقش‌ها، نسخه‌ها، پشتیبان‌گیری و فرایند انتشار اهمیت دارند. CMS به‌خودی‌خود CDN یا Web Server نیست.",
+        "layout": "cmsWorkflow",
+        "items": [
+          [
+            "browser",
+            "Editor / Admin",
+            "Content forms",
+            "blue"
+          ],
+          [
+            "app",
+            "CMS",
+            "Draft / Publish",
+            "purple"
+          ],
+          [
+            "db",
+            "Content store",
+            "Pages + metadata",
+            "mint"
+          ],
+          [
+            "browser",
+            "Public site",
+            "Published content",
+            "blue"
+          ]
+        ],
+        "caption": "Editor محتوا را مدیریت می‌کند؛ CMS نسخه منتشرشده را برای وب‌سایت آماده می‌کند.",
+        "metrics": []
+      },
+      {
+        "title": "02 Traditional CMS | WordPress",
+        "text": "در CMS سنتی WordPress، پنل مدیریت و تولید HTML در همان سیستم‌اند. مثال آشنای PackOps: انتشار صفحه دوره از WordPress. در معماری معمول، WordPress/PHP محتوای DB را با theme/plugin رندر می‌کند و رسانه را از uploads/storage می‌خواند. در Production: backup و restore-test برای DB و فایل‌ها، update افزونه/theme/core، admin محدود و invalidate کش صفحات عمومی. این شکل آموزشی است، نه کشف سرور واقعی PackOps. در پروژه پیش‌فروش، WordPress می‌تواند صفحه معرفی مدل و قوانین را منتشر کند؛ رزرو اتمیک API جدا دارد.",
+        "layout": "cmsTraditional",
+        "items": [
+          [
+            "browser",
+            "Editor / Admin",
+            "Publish content",
+            "blue"
+          ],
+          [
+            "browser",
+            "Visitor",
+            "GET page",
+            "blue"
+          ],
+          [
+            "app",
+            "WordPress / PHP",
+            "Theme + plugins",
+            "purple"
+          ],
+          [
+            "db",
+            "MySQL / MariaDB",
+            "Content + settings",
+            "mint"
+          ],
+          [
+            "tile",
+            "File / media store",
+            "Uploads",
+            "gold"
+          ]
+        ],
+        "caption": "WordPress هم پنل انتشار و هم رندر HTML دارد؛ DB و فایل رسانه باید مستقل محافظت و backup شوند.",
+        "metrics": []
+      },
+      {
+        "title": "03 Headless CMS | Content API & Static Site Generator",
+        "text": "Headless CMS مدیریت محتوا و API را از Frontend جدا می‌کند؛ Next.js یا اپ موبایل می‌تواند API را بخواند. Static Site Generator (SSG) هنگام Build از CMS/API، Markdown یا Git فایل HTML/CSS/JS می‌سازد و روی static hosting/CDN منتشر می‌کند؛ SSG لزوماً CMS نیست. برای تغییر محتوا rebuild/webhook یا revalidation مناسب و نگهداری token خصوصی در Build/Server لازم است.",
+        "layout": "cmsHeadless",
+        "items": [
+          [
+            "server",
+            "Headless CMS",
+            "Content API",
+            "purple"
+          ],
+          [
+            "app",
+            "Frontend runtime",
+            "Request-time render",
+            "blue"
+          ],
+          [
+            "browser",
+            "Browser A",
+            "Rendered page",
+            "mint"
+          ],
+          [
+            "tile",
+            "Content sources",
+            "Markdown / Git / API",
+            "blue"
+          ],
+          [
+            "chip",
+            "SSG / CI Build",
+            "Build-time render",
+            "gold"
+          ],
+          [
+            "cache",
+            "Static host / CDN",
+            "HTML, CSS, JS",
+            "mint"
+          ],
+          [
+            "browser",
+            "Browser B",
+            "Static response",
+            "blue"
+          ]
+        ],
+        "caption": "دو مسیر مستقل: Headless CMS→Frontend runtime، یا منابع محتوا→SSG Build→Static hosting/CDN. مسیر دوم الزامی به CMS ندارد.",
+        "metrics": []
+      },
+      {
+        "title": "04 Custom Web Application | انتخاب معماری",
+        "text": "Custom Web App وقتی مناسب است که منطق کسب‌وکار، گردش کار، مجوزها یا تراکنش‌ها فراتر از امکانات CMS آماده باشند؛ تیم می‌تواند Frontend، Backend/API، DB و پنل مدیریت اختصاصی طراحی کند و حتی CMS را برای بخش محتوا ترکیب کند. در انتخاب معماری به نوع محتوا، نرخ تغییر، تجربه Editor، پیچیدگی Deploy، state، امنیت و هزینه نگهداری نگاه کن؛ هیچ گزینه‌ای همیشه بهتر نیست. برای ۱۰۰ ظرفیت خودرو، Custom Web App مسئول فرآیند رزرو، احراز هویت و تراکنش است.",
+        "layout": "cmsCustom",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "User interface",
+            "blue"
+          ],
+          [
+            "app",
+            "Frontend",
+            "UI / Admin",
+            "blue"
+          ],
+          [
+            "server",
+            "Custom API",
+            "Business logic + auth",
+            "purple"
+          ],
+          [
+            "db",
+            "Database",
+            "Application state",
+            "mint"
+          ]
+        ],
+        "caption": "اپ رزروی منطق و گردش کار را خودش تعریف می‌کند؛ CMS نیز می‌تواند در کنار آن برای محتوا استفاده شود.",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "WordPress · Features",
+        "url": "https://wordpress.org/about/features/"
+      },
+      {
+        "title": "WordPress · REST API",
+        "url": "https://developer.wordpress.org/rest-api/"
+      },
+      {
+        "title": "WordPress · Backup database and files",
+        "url": "https://developer.wordpress.org/advanced-administration/security/backup/"
+      },
+      {
+        "title": "Next.js · Static exports",
+        "url": "https://nextjs.org/docs/app/guides/static-exports"
+      }
+    ]
+  },
+  {
     "id": "api",
     "chapter": "web",
-    "title": "REST، JSON، GraphQL و gRPC",
+    "title": "معماری API و قرارداد داده",
     "en": "API contracts",
     "slides": [
       39,
@@ -1002,14 +1731,14 @@
     ],
     "steps": [
       {
-        "title": "REST منابع را مدل می‌کند",
-        "text": "GET /products، POST /orders؛ قرارداد منابع و HTTP Method ساده و قابل مشاهده است.",
+        "title": "REST و منابع",
+        "text": "GET /cars، POST /reservations؛ قرارداد منابع و HTTP Method ساده و قابل مشاهده است.",
         "layout": "flow",
         "items": [
           [
             "browser",
             "Client",
-            "GET /products",
+            "GET /cars",
             "blue"
           ],
           [
@@ -1021,7 +1750,7 @@
           [
             "db",
             "Database",
-            "Products",
+            "Car catalog",
             "mint"
           ]
         ],
@@ -1029,7 +1758,7 @@
         "metrics": []
       },
       {
-        "title": "GraphQL فیلدهای مورد نیاز را می‌گیرد",
+        "title": "GraphQL و انتخاب فیلد",
         "text": "کلاینت مشخص می‌کند کدام فیلدها را می‌خواهد. هزینه Query و مجوز سطح فیلد باید کنترل شود.",
         "layout": "branch",
         "items": [
@@ -1056,7 +1785,7 @@
         "metrics": []
       },
       {
-        "title": "gRPC قرارداد تایپ‌شده دارد",
+        "title": "gRPC و قرارداد تایپ‌شده",
         "text": "Service/Method در Protobuf تعریف می‌شود؛ کلاینت و سرور Stub تولید می‌کنند. برای ارتباط سرویس به سرویس رایج است.",
         "layout": "flow",
         "items": [
@@ -1105,7 +1834,7 @@
   {
     "id": "identity",
     "chapter": "web",
-    "title": "Authentication و Authorization",
+    "title": "هویت، مجوز و Session",
     "en": "Session · JWT · OAuth",
     "slides": [
       42,
@@ -1118,8 +1847,8 @@
     ],
     "steps": [
       {
-        "title": "هویت و مجوز یکسان نیستند",
-        "text": "AuthN پاسخ «کی هستی؟» و AuthZ پاسخ «چه اجازه‌ای داری؟» است. بدون هویت 401، بدون مجوز 403.",
+        "title": "Authentication و Authorization",
+        "text": "AuthN پاسخ «کی هستی؟» و AuthZ پاسخ «چه اجازه‌ای داری؟» است. بدون هویت 401، بدون مجوز 403. مشتری فقط رزرو متعلق به خودش را می‌بیند یا تغییر می‌دهد.",
         "layout": "flow",
         "items": [
           [
@@ -1151,8 +1880,8 @@
         "metrics": []
       },
       {
-        "title": "Session state سمت سرور",
-        "text": "بعد از Login، شناسه تصادفی Session در Cookie با HttpOnly/SameSite و در HTTPS با Secure قرار می‌گیرد. Server شناسه را بررسی می‌کند.",
+        "title": "مدیریت Session state",
+        "text": "بعد از Login، شناسه تصادفی Session در Cookie با HttpOnly/SameSite و در HTTPS با Secure قرار می‌گیرد. Server شناسه را بررسی می‌کند. مشتری فقط رزرو متعلق به خودش را می‌بیند یا تغییر می‌دهد.",
         "layout": "flow",
         "items": [
           [
@@ -1178,8 +1907,8 @@
         "metrics": []
       },
       {
-        "title": "JWT امضاشده الزاماً محرمانه نیست",
-        "text": "JWT شامل Header، Payload و Signature است. Receiver امضا، Algorithm، Expiry، Issuer و Audience را اعتبارسنجی می‌کند.",
+        "title": "JWT و امضای دیجیتال",
+        "text": "JWT شامل Header، Payload و Signature است. Receiver امضا، Algorithm، Expiry، Issuer و Audience را اعتبارسنجی می‌کند. مشتری فقط رزرو متعلق به خودش را می‌بیند یا تغییر می‌دهد.",
         "layout": "flow",
         "items": [
           [
@@ -1212,7 +1941,7 @@
       },
       {
         "title": "OAuth و OIDC",
-        "text": "OAuth اختیار دسترسی را با Scope و Access Token واگذار می‌کند؛ OIDC لایه احراز هویت با ID Token اضافه می‌کند.",
+        "text": "OAuth اختیار دسترسی را با Scope و Access Token واگذار می‌کند؛ OIDC لایه احراز هویت با ID Token اضافه می‌کند. مشتری فقط رزرو متعلق به خودش را می‌بیند یا تغییر می‌دهد.",
         "layout": "branch",
         "items": [
           [
@@ -1292,8 +2021,8 @@
     ],
     "steps": [
       {
-        "title": "Relational برای داده‌های مرتبط",
-        "text": "در ثبت‌نام، دانشجو و دوره با کلید و تراکنش به هم مرتبط‌اند. PostgreSQL و MySQL قواعد و Join را پشتیبانی می‌کنند.",
+        "title": "Relational Database",
+        "text": "در سامانه پیش‌فروش خودرو، مشتریان و مدل‌های خودرو با رزروها و کلیدهای خارجی مرتبط‌اند. PostgreSQL و MySQL تراکنش، constraint و Join را پشتیبانی می‌کنند.",
         "layout": "grid",
         "items": [
           [
@@ -1309,7 +2038,7 @@
             "mint"
           ]
         ],
-        "caption": "Orders & enrollments",
+        "caption": "Customers · Reservations · Car models",
         "metrics": []
       },
       {
@@ -1334,7 +2063,7 @@
         "metrics": []
       },
       {
-        "title": "Query-first و رابطه‌محور",
+        "title": "Query pattern و روابط داده",
         "text": "Cassandra برای Write توزیع‌شده با طراحی براساس Query؛ Neo4j برای پیمایش رابطه‌ها.",
         "layout": "grid",
         "items": [
@@ -1355,7 +2084,7 @@
         "metrics": []
       },
       {
-        "title": "ابزارهای تخصصی",
+        "title": "Specialized Databases",
         "text": "Search Engine برای متن، Time-series برای Metric زمان‌دار و Vector DB برای شباهت Embedding و RAG. منبع حقیقت تراکنش را جدا نگه دار.",
         "layout": "grid",
         "items": [
@@ -1442,6 +2171,158 @@
     ]
   },
   {
+    "id": "database-profiles",
+    "chapter": "database",
+    "title": "پروفایل دیتابیس‌ها | Database Profiles",
+    "en": "Database profiles",
+    "slides": [],
+    "steps": [
+      {
+        "title": "PostgreSQL",
+        "text": "Relational SQL database با MVCC، تراکنش ACID، constraints، join و انواع داده غنی مثل JSONB. انتخاب خوب برای رزرو/مالی با constraints و query پیچیده؛ برای cache کوچک و بسیار سریع ابزار دیگری مناسب‌تر است.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Read",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "UPDATE",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "VACUUM",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "PostgreSQL · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "MySQL · InnoDB",
+        "text": "پایگاه relational SQL با InnoDB، clustered primary key، تراکنش‌ها و undo history برای consistent read. انتخاب مناسب برای OLTP و اپ وب با queries/indexes مشخص و اکوسیستم MySQL؛ برای cache in-memory مستقل بهترین ابزار نیست.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "PK read",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "UPDATE",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Purge",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "MySQL · InnoDB · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "PostgreSQL vs MySQL · UPDATE",
+        "text": "هر دو موتور MVCC دارند؛ محل نگهداری history متفاوت است: heap tuples در PostgreSQL، undo history در InnoDB. برای نرخ UPDATE بالا، workload واقعی شامل query/index/transaction/storage و latency را benchmark کن؛ هیچ‌کدام همیشه برنده نیست.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Read",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "UPDATE",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Cleanup",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "PostgreSQL vs MySQL · UPDATE · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "MongoDB",
+        "text": "Document database با BSON، collection، index و مدل embed/reference؛ atomicity یک document. برای رزرو با آیتم‌های embedded و الگوی خواندن aggregate مناسب؛ join-heavy/روابط چندگانه نیازمند بررسی دقیق است.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Document",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Query",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Update",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "MongoDB · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Redis",
+        "text": "In-memory data structure store با String/Hash/Set/Sorted Set، TTL و گزینه‌های RDB/AOF persistence. Cache، session با سیاست مناسب، counters و rate limit؛ بدون طراحی دوام، source of truth پیش‌فرض نیست.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Read",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Miss",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "TTL",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Redis · Production scenario",
+        "metrics": []
+      }
+    ],
+    "topicKeys": [
+      "postgresql",
+      "mysql",
+      "mvcc",
+      "mongodb",
+      "redis"
+    ],
+    "sourceRefs": []
+  },
+  {
     "id": "sql",
     "chapter": "database",
     "title": "رابطه، Index و تراکنش",
@@ -1454,34 +2335,34 @@
     ],
     "steps": [
       {
-        "title": "مدل دانشگاه",
-        "text": "Students و Courses رابطه چندبه‌چند دارند. Enrollments با دو Foreign Key این رابطه را برقرار می‌کند.",
+        "title": "مدل داده پیش‌فروش | Relational model",
+        "text": "customers و car_models با جدول reservations مرتبط‌اند. هر رزرو دارای customer_id و car_model_id به عنوان Foreign Key است.",
         "layout": "flow",
         "items": [
           [
             "db",
-            "Students",
+            "customers",
             "PK id",
             "blue"
           ],
           [
             "db",
-            "Enrollments",
-            "FK student / course",
+            "reservations",
+            "FK customer / model",
             "gold"
           ],
           [
             "db",
-            "Courses",
-            "PK id",
+            "car_models",
+            "PK id · stock",
             "mint"
           ]
         ],
-        "caption": "Join via junction table",
+        "caption": "Customer → reservation → car model",
         "metrics": []
       },
       {
-        "title": "Index برای خواندن پرتکرار",
+        "title": "Database Index",
         "text": "بدون Index ممکن است تمام ردیف‌ها Scan شوند؛ با Index روی فیلد جست‌وجو، پلن مناسب‌تر می‌شود. Index هزینه نوشتن و Storage دارد.",
         "layout": "split",
         "items": [
@@ -1502,8 +2383,8 @@
         "metrics": []
       },
       {
-        "title": "Atomicity: همه یا هیچ",
-        "text": "ثبت دانشجو و ثبت‌نام باید با هم Commit شوند. اگر Foreign Key نامعتبر است، کل تراکنش Rollback می‌شود.",
+        "title": "ACID و Atomicity",
+        "text": "کم‌کردن ظرفیت و ایجاد رزرو باید در یک تراکنش اتمیک انجام شوند. اگر ظرفیت کافی نیست یا رزرو نامعتبر است، کل تغییر Rollback می‌شود.",
         "layout": "flow",
         "items": [
           [
@@ -1514,14 +2395,14 @@
           ],
           [
             "tile",
-            "INSERT student",
-            "OK",
+            "UPDATE stock",
+            "Atomic condition",
             "mint"
           ],
           [
             "tile",
-            "INSERT enroll",
-            "Invalid FK",
+            "INSERT reservation",
+            "Failure example",
             "red"
           ],
           [
@@ -1535,7 +2416,7 @@
         "metrics": []
       },
       {
-        "title": "Volume با Backup فرق دارد",
+        "title": "Volume و Backup",
         "text": "Volume وضعیت دیتابیس را پس از Container Restart حفظ می‌کند. Backup نسخه مستقل است و Restore باید آزموده شود.",
         "layout": "flow",
         "items": [
@@ -1584,7 +2465,7 @@
   {
     "id": "cache",
     "chapter": "cache",
-    "title": "Cache-aside از Miss تا Hit",
+    "title": "کش و الگوی Cache-aside",
     "en": "Cache lifecycle",
     "slides": [
       69,
@@ -1596,14 +2477,14 @@
     ],
     "steps": [
       {
-        "title": "اولین درخواست: Cache خالی",
-        "text": "API کلید product:42 را در Cache می‌جوید. چون داده وجود ندارد، باید به دیتابیس مراجعه کند.",
+        "title": "Cache Miss",
+        "text": "API اطلاعات عمومی مدل car:42 را در Cache می‌جوید؛ اگر وجود ندارد از DB می‌خواند. موجودی معتبر رزرو باید در DB بررسی شود.",
         "layout": "cacheMiss",
         "items": [
           [
             "server",
             "API",
-            "GET product:42",
+            "GET car:42",
             "blue"
           ],
           [
@@ -1632,7 +2513,7 @@
         ]
       },
       {
-        "title": "داده Cache می‌شود",
+        "title": "Cache Fill",
         "text": "نتیجه DB با TTL مشخص ذخیره می‌شود تا درخواست بعد به دیتابیس نرسد.",
         "layout": "cacheFill",
         "items": [
@@ -1659,14 +2540,14 @@
         "metrics": []
       },
       {
-        "title": "درخواست دوم: Cache Hit",
+        "title": "Cache Hit",
         "text": "Redis پاسخ را مستقیم برمی‌گرداند؛ بار خواندن DB کمتر می‌شود. TTL فقط مدت اعتبار را محدود می‌کند.",
         "layout": "cacheHit",
         "items": [
           [
             "server",
             "API",
-            "GET product:42",
+            "GET car:42",
             "blue"
           ],
           [
@@ -1699,8 +2580,8 @@
         ]
       },
       {
-        "title": "تغییر قیمت و Invalidation",
-        "text": "DB قیمت جدید 25 را Commit می‌کند. کلید Cache حذف می‌شود، سپس خواندن بعدی مقدار جدید را می‌گیرد.",
+        "title": "Cache Invalidation",
+        "text": "DB قیمت نمایشی مثال آموزشی را به ۲۵ تغییر می‌دهد؛ پس از Commit، کلید Cache حذف و خواندن بعدی مقدار جدید را می‌گیرد. Cache مرجع ظرفیت نیست.",
         "layout": "cacheInvalidate",
         "items": [
           [
@@ -1726,7 +2607,7 @@
         "metrics": []
       },
       {
-        "title": "TTL، خطا و Stampede",
+        "title": "TTL، Failure و Stampede",
         "text": "پس از انقضای TTL، درخواست دوباره Miss می‌شود. انقضای گروهی فشار بر DB می‌آورد؛ Jitter یا Single-flight و Fallback محدود کمک می‌کند.",
         "layout": "branch",
         "items": [
@@ -1783,7 +2664,7 @@
   {
     "id": "queue",
     "chapter": "messaging",
-    "title": "صف و پردازش غیرهمزمان",
+    "title": "صف و پردازش غیرهم‌زمان",
     "en": "RabbitMQ",
     "slides": [
       76,
@@ -1792,41 +2673,41 @@
     ],
     "steps": [
       {
-        "title": "درخواست نباید منتظر کار سنگین بماند",
-        "text": "Checkout نتیجه اولیه را ثبت می‌کند. ارسال اعلان یا تصحیح طولانی به صورت Async انجام می‌شود.",
+        "title": "Asynchronous Processing",
+        "text": "ابتدا رزرو معتبر را در تراکنش DB ثبت کن؛ سپس رویداد confirmation را از Outbox به صف بده. ارسال اعلان Async است و تأیید رزرو تنها پس از commit معتبر است.",
         "layout": "flow",
         "items": [
           [
             "browser",
             "Client",
-            "POST /orders",
+            "POST /reservations",
             "blue"
           ],
           [
             "server",
-            "API",
-            "202 Accepted",
+            "API / DB",
+            "Commit reservation",
             "mint"
           ],
           [
             "queue",
             "Broker",
-            "order.created",
+            "reservation.created",
             "gold"
           ]
         ],
-        "caption": "Response before background work",
+        "caption": "Commit first · send notification asynchronously",
         "metrics": []
       },
       {
-        "title": "RabbitMQ پیام را مسیریابی می‌کند",
+        "title": "RabbitMQ Routing",
         "text": "Producer پیام را به Exchange می‌دهد، Binding و Routing Key مشخص می‌کنند در کدام Queue قرار گیرد.",
         "layout": "flow",
         "items": [
           [
             "server",
             "Producer",
-            "order.created",
+            "reservation.created",
             "blue"
           ],
           [
@@ -1838,7 +2719,7 @@
           [
             "queue",
             "Queue",
-            "orders.email",
+            "reservations.confirmation",
             "mint"
           ]
         ],
@@ -1846,7 +2727,7 @@
         "metrics": []
       },
       {
-        "title": "Consumer کار را انجام می‌دهد",
+        "title": "Consumer Processing",
         "text": "Worker پیام را دریافت و اثر را ثبت می‌کند. بعد از موفقیت ACK به Broker می‌فرستد تا پیام پاک شود.",
         "layout": "flow",
         "items": [
@@ -1859,7 +2740,7 @@
           [
             "server",
             "Worker",
-            "Process order",
+            "Send confirmation (mock)",
             "blue"
           ],
           [
@@ -1873,7 +2754,7 @@
         "metrics": []
       },
       {
-        "title": "Redelivery یعنی ممکن است دوباره برسد",
+        "title": "Message Redelivery",
         "text": "اگر Worker قبل از ACK از کار بیفتد، پیام دوباره تحویل می‌شود؛ Idempotency جلوی اثر تکراری را می‌گیرد.",
         "layout": "flow",
         "items": [
@@ -1928,7 +2809,7 @@
     ],
     "steps": [
       {
-        "title": "خطای موقت با Retry محدود",
+        "title": "Bounded Retry",
         "text": "اگر DB موقتاً قطع است، Worker پس از Backoff دوباره تلاش می‌کند. Jitter همزمانی Retryها را کم می‌کند.",
         "layout": "flow",
         "items": [
@@ -1955,7 +2836,7 @@
         "metrics": []
       },
       {
-        "title": "پیام خراب عقب‌نشینی می‌کند",
+        "title": "Dead Letter Queue",
         "text": "پیام Poison پس از سقف تلاش به DLQ منتقل می‌شود. علت را بررسی و فقط پس از اصلاح Replay کن.",
         "layout": "flow",
         "items": [
@@ -1982,7 +2863,7 @@
         "metrics": []
       },
       {
-        "title": "Kafka Stream با Queue فرق دارد",
+        "title": "Kafka Stream و Queue",
         "text": "در Kafka رویداد روی Partition تا Retention باقی می‌ماند. مصرف‌کننده با Offset جلو می‌رود و گروه‌ها می‌توانند مستقل Replay کنند.",
         "layout": "branch",
         "items": [
@@ -2031,7 +2912,7 @@
   {
     "id": "architecture",
     "chapter": "architecture",
-    "title": "Monolith، Proxy و Microservices",
+    "title": "معماری نرم‌افزار و Reverse Proxy",
     "en": "System architecture",
     "slides": [
       84,
@@ -2044,8 +2925,8 @@
     ],
     "steps": [
       {
-        "title": "یک Monolith ماژولار",
-        "text": "Frontend و API با ماژول‌های محصول و سفارش در یک Deployable واحدند. نقطه شروع ساده‌ای برای تیم کوچک است.",
+        "title": "Modular Monolith",
+        "text": "Frontend و API با ماژول‌های مدل خودرو و رزرو در یک Deployable واحدند. نقطه شروع ساده‌ای برای تیم کوچک است. سرویس پیش‌فروش می‌تواند API و پردازش اعلان را جدا کند.",
         "layout": "stack",
         "items": [
           [
@@ -2056,8 +2937,8 @@
           ],
           [
             "platform",
-            "PackStore API",
-            "Products + orders",
+            "Car Pre-sale API",
+            "Car catalog + reservations",
             "blue"
           ],
           [
@@ -2071,8 +2952,8 @@
         "metrics": []
       },
       {
-        "title": "Reverse Proxy ورودی مشترک",
-        "text": "NGINX HTTPS/Routing را مدیریت و درخواست را به API سالم هدایت می‌کند. CDN فایل عمومی را نزدیک کاربر Cache می‌کند.",
+        "title": "Reverse Proxy",
+        "text": "NGINX HTTPS/Routing را مدیریت و درخواست را به API سالم هدایت می‌کند. CDN فایل عمومی را نزدیک کاربر Cache می‌کند. سرویس پیش‌فروش می‌تواند API و پردازش اعلان را جدا کند.",
         "layout": "flow",
         "items": [
           [
@@ -2098,8 +2979,8 @@
         "metrics": []
       },
       {
-        "title": "جداسازی کار سنگین",
-        "text": "Worker مربوط به اعلان یا تصحیح مستقل Scale می‌شود. Broker اتصال زمانی API به Worker را کم می‌کند.",
+        "title": "تفکیک Background Worker",
+        "text": "Worker مربوط به اعلان یا تصحیح مستقل Scale می‌شود. Broker اتصال زمانی API به Worker را کم می‌کند. سرویس پیش‌فروش می‌تواند API و پردازش اعلان را جدا کند.",
         "layout": "flow",
         "items": [
           [
@@ -2125,8 +3006,8 @@
         "metrics": []
       },
       {
-        "title": "Microservice هزینه جدید دارد",
-        "text": "سرویس‌های مستقل API و Network failure و Distributed consistency جدید دارند. صرفاً برای مد، Monolith را تکه‌تکه نکن.",
+        "title": "Microservices Trade-offs",
+        "text": "سرویس‌های مستقل API و Network failure و Distributed consistency جدید دارند. صرفاً برای مد، Monolith را تکه‌تکه نکن. سرویس پیش‌فروش می‌تواند API و پردازش اعلان را جدا کند.",
         "layout": "grid",
         "items": [
           [
@@ -2137,7 +3018,7 @@
           ],
           [
             "server",
-            "Orders",
+            "Reservations",
             "Independent deployment",
             "gold"
           ],
@@ -2201,8 +3082,8 @@
     ],
     "steps": [
       {
-        "title": "یک API زیر بار",
-        "text": "Vertical Scaling CPU/RAM ماشین را زیاد می‌کند. Horizontal scaling Replica اضافه می‌کند؛ ابتدا Bottleneck را اندازه بگیر.",
+        "title": "Single Replica و ظرفیت",
+        "text": "Vertical Scaling CPU/RAM ماشین را زیاد می‌کند. Horizontal scaling Replica اضافه می‌کند؛ ابتدا Bottleneck را اندازه بگیر. فشار لحظه‌ای ورود کاربران پیش‌فروش را در نظر بگیر.",
         "layout": "single",
         "items": [
           [
@@ -2216,8 +3097,8 @@
         "metrics": []
       },
       {
-        "title": "توزیع بار میان Replicaها",
-        "text": "Load Balancer درخواست‌ها را بین نمونه‌های سالم توزیع می‌کند. API بهتر است Stateless باشد.",
+        "title": "Load Balancing",
+        "text": "Load Balancer درخواست‌ها را بین نمونه‌های سالم توزیع می‌کند. API بهتر است Stateless باشد. فشار لحظه‌ای ورود کاربران پیش‌فروش را در نظر بگیر.",
         "layout": "branch",
         "items": [
           [
@@ -2254,8 +3135,8 @@
         ]
       },
       {
-        "title": "Replica ناسالم ترافیک نمی‌گیرد",
-        "text": "Health/Readiness نمونه ناسالم را از مسیر خارج می‌کند. اگر همه ناسالم‌اند، 503 به جای ارسال به Backend خراب.",
+        "title": "Health و Replica Routing",
+        "text": "Health/Readiness نمونه ناسالم را از مسیر خارج می‌کند. اگر همه ناسالم‌اند، 503 به جای ارسال به Backend خراب. فشار لحظه‌ای ورود کاربران پیش‌فروش را در نظر بگیر.",
         "layout": "branch",
         "items": [
           [
@@ -2297,7 +3178,7 @@
       },
       {
         "title": "Metrics، Logs و Traces",
-        "text": "Metrics روند خطا/Latency، Logs رخداد، Trace مسیر Request را نشان می‌دهد. Request ID را بدون Secret در زنجیره حمل کن.",
+        "text": "Metrics روند خطا/Latency، Logs رخداد، Trace مسیر Request را نشان می‌دهد. Request ID را بدون Secret در زنجیره حمل کن. فشار لحظه‌ای ورود کاربران پیش‌فروش را در نظر بگیر.",
         "layout": "grid",
         "items": [
           [
@@ -2353,8 +3234,8 @@
     ],
     "steps": [
       {
-        "title": "تغییر کوچک با Git",
-        "text": "Branch برای تغییر، Commit ثبت نسخه و Pull Request برای Review. main تنها منبع تولید Artifact تأییدشده است.",
+        "title": "Git Workflow",
+        "text": "Branch برای تغییر، Commit ثبت نسخه و Pull Request برای Review. main تنها منبع تولید Artifact تأییدشده است. Artifact سرویس رزرو خودرو را با همین فرایند منتشر کن.",
         "layout": "flow",
         "items": [
           [
@@ -2380,8 +3261,8 @@
         "metrics": []
       },
       {
-        "title": "CI جلوی انتشار نسخه خراب را می‌گیرد",
-        "text": "Unit و Integration Test قبل از Build اجرا می‌شوند. اگر Test Fail شد، Pipeline نباید Deploy کند.",
+        "title": "Continuous Integration",
+        "text": "Unit و Integration Test قبل از Build اجرا می‌شوند. اگر Test Fail شد، Pipeline نباید Deploy کند. Artifact سرویس رزرو خودرو را با همین فرایند منتشر کن.",
         "layout": "flow",
         "items": [
           [
@@ -2407,8 +3288,8 @@
         "metrics": []
       },
       {
-        "title": "Build قابل تکرار",
-        "text": "Build موفق Artifact نسخه‌دار تولید می‌کند. Digest نسبت به Tag تغییرپذیر شناسه مطمئن‌تری برای همان محتواست.",
+        "title": "Reproducible Build",
+        "text": "Build موفق Artifact نسخه‌دار تولید می‌کند. Digest نسبت به Tag تغییرپذیر شناسه مطمئن‌تری برای همان محتواست. Artifact سرویس رزرو خودرو را با همین فرایند منتشر کن.",
         "layout": "flow",
         "items": [
           [
@@ -2434,8 +3315,8 @@
         "metrics": []
       },
       {
-        "title": "استقرار دقیقاً همان Artifact",
-        "text": "CD Artifact را از Staging به Production ترویج می‌دهد، نه اینکه دوباره با Dependencyهای احتمالی متفاوت بسازد.",
+        "title": "Artifact Deployment",
+        "text": "CD Artifact را از Staging به Production ترویج می‌دهد، نه اینکه دوباره با Dependencyهای احتمالی متفاوت بسازد. Artifact سرویس رزرو خودرو را با همین فرایند منتشر کن.",
         "layout": "flow",
         "items": [
           [
@@ -2491,7 +3372,7 @@
   {
     "id": "release",
     "chapter": "workflow",
-    "title": "Rolling، Blue-Green و Canary",
+    "title": "استراتژی‌های انتشار",
     "en": "Release strategies",
     "slides": [
       100
@@ -2499,7 +3380,7 @@
     "steps": [
       {
         "title": "Rolling Update",
-        "text": "Replicaهای قدیمی به تدریج با نسخه جدید جایگزین می‌شوند. Old/New ممکن است همزمان فعال باشند؛ Migration سازگار لازم است.",
+        "text": "Replicaهای قدیمی به تدریج با نسخه جدید جایگزین می‌شوند. Old/New ممکن است همزمان فعال باشند؛ Migration سازگار لازم است. نسخه جدید API رزرو را بدون از دست دادن تراکنش‌های در حال اجرا منتشر کن.",
         "layout": "grid",
         "items": [
           [
@@ -2531,8 +3412,8 @@
         "metrics": []
       },
       {
-        "title": "Blue-Green",
-        "text": "دو محیط کامل داریم. نسخه Green را جدا Test و سپس ترافیک را از Blue به Green Switch می‌کنیم.",
+        "title": "Blue-Green Deployment",
+        "text": "دو محیط کامل داریم. نسخه Green را جدا Test و سپس ترافیک را از Blue به Green Switch می‌کنیم. نسخه جدید API رزرو را بدون از دست دادن تراکنش‌های در حال اجرا منتشر کن.",
         "layout": "branch",
         "items": [
           [
@@ -2558,8 +3439,8 @@
         "metrics": []
       },
       {
-        "title": "Canary",
-        "text": "ابتدا درصد کمی از ترافیک به v2 می‌رود و Error/Latency مقایسه می‌شود. در صورت مشکل Rollback؛ در صورت سلامت افزایش سهم.",
+        "title": "Canary Release",
+        "text": "ابتدا درصد کمی از ترافیک به v2 می‌رود و Error/Latency مقایسه می‌شود. در صورت مشکل Rollback؛ در صورت سلامت افزایش سهم. نسخه جدید API رزرو را بدون از دست دادن تراکنش‌های در حال اجرا منتشر کن.",
         "layout": "branch",
         "items": [
           [
@@ -2602,9 +3483,1459 @@
     ]
   },
   {
+    "id": "web-pitfalls",
+    "chapter": "production",
+    "title": "Web Troubleshooting · خطاهای رایج وب",
+    "en": "Web production pitfalls",
+    "slides": [],
+    "steps": [
+      {
+        "title": "CORS · Preflight",
+        "text": "CORS قرارداد مرورگر برای اجازه خواندن پاسخ Origin دیگر است؛ جایگزین Auth نیست. در SPA جدا از API، Origin، Method و Header مجاز را دقیق تنظیم کن. این کنترل را روی API رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "OPTIONS",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Decision",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "CORS · Preflight · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "HTTP Headers",
+        "text": "Header متادیتا و قرارداد کنترلی Request/Response است. Host مسیر؛ Content-Type نوع بدنه؛ Accept فرمت پاسخ؛ Authorization هویت؛ Cache-Control سیاست کش؛ Request-ID ردیابی. این کنترل را روی API رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Proxy",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Response",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "HTTP Headers · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Maximum Size · 413 / 431",
+        "text": "413 بدنه بیش از حد و 431 Headerهای بیش از حد بزرگ را نشان می‌دهد. سقف upload و Header را در Gateway و App مستقل و محدود تنظیم کن. این کنترل را روی API رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Gateway",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Result",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Maximum Size · 413 / 431 · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Rate Limit · 429",
+        "text": "Rate Limit بودجه تعداد درخواست در زمان را کنترل می‌کند. Burst، محدودیت per-client معتبر، ظرفیت و Retry-After را طراحی کن. این کنترل را روی API رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Bucket",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Retry",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Rate Limit · 429 · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "502 / 503 / 504",
+        "text": "502 پاسخ upstream نامعتبر، 503 در دسترس نبودن سرویس، 504 پایان مهلت Gateway است. کد خطا و upstream log/latency را با هم ببین؛ هر سه را با timeout رفع نکن. این کنترل را روی API رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Gateway",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Result",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "502 / 503 / 504 · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Timeout · Retry · Idempotency",
+        "text": "Timeout انتظار را محدود می‌کند؛ Retry تلاش مجدد و Idempotency اثر تکراری را کنترل می‌کند. POST رزرو/پرداخت، timeout به معنی شکست قطعی نیست؛ deduplication اتمیک و ماندگار لازم است. این کنترل را روی API رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Commit",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Retry",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Timeout · Retry · Idempotency · Production scenario",
+        "metrics": []
+      }
+    ],
+    "topicKeys": [
+      "cors",
+      "headers",
+      "size",
+      "rate",
+      "gateway",
+      "backoff"
+    ],
+    "sourceRefs": []
+  },
+  {
+    "id": "performance-pitfalls",
+    "chapter": "production",
+    "title": "Performance · بهینه‌سازی و اندازه‌گیری",
+    "en": "Performance troubleshooting",
+    "slides": [],
+    "steps": [
+      {
+        "title": "Concurrency · Worker saturation",
+        "text": "Blocking I/O طولانی Worker محدود را برای درخواست‌های دیگر اشغال می‌کند. برای I/O مستقل concurrency محدود و timeout؛ CPU-bound طراحی متفاوت می‌خواهد. معیار را روی بار هم‌زمان پیش‌فروش خودرو اندازه بگیر.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Requests",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Workers",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Finish",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Concurrency · Worker saturation · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Keep-alive · Connection Pool",
+        "text": "Keep-alive اتصال را برای چند درخواست قابل استفاده می‌کند؛ Pool تعداد اتصال‌ها را مدیریت می‌کند. از ساخت اتصال TCP/TLS یا DB برای هر درخواست پرهیز کن؛ سقف Pool و timeout لازم است. معیار را روی بار هم‌زمان پیش‌فروش خودرو اندازه بگیر.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Connect",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Finish",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Keep-alive · Connection Pool · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Compression · Content-Encoding",
+        "text": "فشرده‌سازی بدنه انتقال شبکه را کم می‌کند، با هزینه CPU. برای JSON/HTML مذاکره encoding و Vary صحیح؛ فایل از قبل فشرده سود کمی دارد. معیار را روی بار هم‌زمان پیش‌فروش خودرو اندازه بگیر.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Payload",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Transfer",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Compression · Content-Encoding · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Cache TTL · Stale data",
+        "text": "TTL زمان اعتبار داده کش‌شده است؛ انقضا نیازمند بازیابی/اعتبارسنجی دوباره است. TTL را با حساسیت stale data و بار DB تنظیم و بر اساس نیاز invalidate کن. معیار را روی بار هم‌زمان پیش‌فروش خودرو اندازه بگیر.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Read",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Update",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Result",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Cache TTL · Stale data · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Latency · Throughput · p95",
+        "text": "Latency زمان درخواست؛ throughput تعداد درخواست/ثانیه؛ p95 مرزی است که 95٪ درخواست‌ها در آن یا کمتر قرار می‌گیرند. به میانگین تنها نگاه نکن؛ p95، throughput، error rate و saturation را با هم بررسی کن. معیار را روی بار هم‌زمان پیش‌فروش خودرو اندازه بگیر.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Load",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Measure",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Decide",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Latency · Throughput · p95 · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "N+1 Query",
+        "text": "N+1 یک Query برای لیست و یک Query به ازای هر عضو است. تعداد Query/DB latency را اندازه بگیر؛ batching/join مناسب را جایگزین فراخوانی تکراری کن. معیار را روی بار هم‌زمان پیش‌فروش خودرو اندازه بگیر.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "API",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Database",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Return",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "N+1 Query · Production scenario",
+        "metrics": []
+      }
+    ],
+    "topicKeys": [
+      "blocking",
+      "pool",
+      "compression",
+      "cachettl",
+      "metrics",
+      "nplus"
+    ],
+    "sourceRefs": []
+  },
+  {
+    "id": "ops-pitfalls",
+    "chapter": "production",
+    "title": "Production Operations · مراقبت سرویس",
+    "en": "Operations troubleshooting",
+    "slides": [],
+    "steps": [
+      {
+        "title": "ENV · Configuration · Secret",
+        "text": "Config رفتار برنامه را بدون تغییر کد تعیین می‌کند؛ Secret داده حساس است و نباید در کد یا log باشد. تنظیمات از محیط/فایل mount، secret محدود و قابل rotate؛ نبود مقدار ضروری باید واضح fail شود. نمونه عملیاتی: سرویس رزرو خودرو و Worker اعلان.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Config",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Validate",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Log",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "ENV · Configuration · Secret · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Structured Logs · Request ID",
+        "text": "Log ساختاریافته فیلدهای قابل جست‌وجو دارد و Request-ID رویدادهای یک درخواست را مرتبط می‌کند. JSON log با timestamp/level/status/duration/request_id؛ Secret و داده حساس را حذف کن. نمونه عملیاتی: سرویس رزرو خودرو و Worker اعلان.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Gateway",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Query",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Structured Logs · Request ID · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Liveness · Readiness · Startup",
+        "text": "Liveness خرابی فرآیند؛ Readiness آمادگی traffic؛ Startup زمان آغاز اولیه را می‌سنجد. Probe اشتباه می‌تواند restart مداوم هنگام کندی DB ایجاد کند. نمونه عملیاتی: سرویس رزرو خودرو و Worker اعلان.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Start",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Probe",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Result",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Liveness · Readiness · Startup · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Graceful Shutdown · SIGTERM",
+        "text": "Graceful shutdown قطع پذیرش کار جدید و فرصت خاتمه امن کار فعال پیش از خروج است. Deploy/Eviction را با deadline drain کن؛ terminationGracePeriod و زمان shutdown هماهنگ باشند. نمونه عملیاتی: سرویس رزرو خودرو و Worker اعلان.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "LB",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Signal",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Exit",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Graceful Shutdown · SIGTERM · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Resource Limits · OOM",
+        "text": "Limit حافظه سقف مصرف Container است؛ عبور می‌تواند فرآیند را با OOM kill متوقف کند. Requests برای scheduling و limits برای کنترل مصرف؛ memory leak/concurrency را اندازه بگیر. نمونه عملیاتی: سرویس رزرو خودرو و Worker اعلان.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Workload",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Cgroup",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Result",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Resource Limits · OOM · Production scenario",
+        "metrics": []
+      },
+      {
+        "title": "Dependencies · Build vs Runtime",
+        "text": "Lockfile نسخه‌های دقیق وابستگی را تثبیت می‌کند؛ Build خروجی می‌سازد و Runtime همان artifact را اجرا می‌کند. Build قابل بازتولید و image immutable؛ نصب آخرین نسخه package در هر Pod startup ناپایدار است. نمونه عملیاتی: سرویس رزرو خودرو و Worker اعلان.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Source",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Build",
+            "Processing",
+            "gold"
+          ],
+          [
+            "tile",
+            "Run",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Dependencies · Build vs Runtime · Production scenario",
+        "metrics": []
+      }
+    ],
+    "topicKeys": [
+      "envsecrets",
+      "logs",
+      "probes",
+      "shutdown",
+      "resources",
+      "lockfile"
+    ],
+    "sourceRefs": []
+  },
+  {
+    "id": "security-foundations",
+    "chapter": "security",
+    "title": "Security Foundations | مرز اعتماد و هویت",
+    "en": "Security Foundations",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 Security boundaries · Defense in depth",
+        "text": "مرز اعتماد محل تغییر سطح اعتماد است؛ دفاع چندلایه یعنی کنترل مستقل در چند نقطه. در Car Pre-sale کنترل سمت سرور، Gateway/TLS، شبکه، DB permission و logging مکمل یکدیگرند. در سامانه پیش‌فروش، هویت و مالکیت رزرو را سمت سرور بررسی کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Internet",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Gateway",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Database",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "01 Security boundaries · Defense in depth · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "02 Authentication · Authorization",
+        "text": "Authentication هویت را تأیید می‌کند؛ Authorization حق انجام عملیات روی منبع مشخص را تعیین می‌کند. هر درخواست را با هویت معتبر و ownership/role بررسی کن؛ service account حداقل مجوز داشته باشد. در سامانه پیش‌فروش، هویت و مالکیت رزرو را سمت سرور بررسی کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Identity",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Resource",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Decision",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "02 Authentication · Authorization · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "03 Password hashing · MFA",
+        "text": "هش رمز عبور باید کند و adaptive و همراه salt باشد؛ MFA یک عامل مستقل دیگر اضافه می‌کند. Argon2id یا الگوریتم توصیه‌شده با تنظیم مناسب؛ رمز خام و token در DB/log نباشد. MFA مقاوم در برابر phishing را ترجیح بده. در سامانه پیش‌فروش، هویت و مالکیت رزرو را سمت سرور بررسی کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Input",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Storage",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "MFA",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "03 Password hashing · MFA · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "04 Session · Cookie controls",
+        "text": "Session وضعیت ورود را به شناسه موقت وصل می‌کند؛ Cookie حامل شناسه است و باید در سمت سرور بررسی شود. Secure، HttpOnly، SameSite متناسب، timeout و rotation شناسه هنگام ورود؛ logout/invalidate سمت سرور. در سامانه پیش‌فروش، هویت و مالکیت رزرو را سمت سرور بررسی کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Login",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Cookie",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Decision",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "04 Session · Cookie controls · Defensive scenario",
+        "metrics": []
+      }
+    ],
+    "topicKeys": [
+      "sec-boundaries",
+      "sec-authz",
+      "sec-password",
+      "sec-session"
+    ],
+    "sourceRefs": []
+  },
+  {
+    "id": "security-data",
+    "chapter": "security",
+    "title": "Secure Data & Transport | انتقال و ورودی",
+    "en": "Secure Data & Transport",
+    "slides": [],
+    "steps": [
+      {
+        "title": "05 JWT validation",
+        "text": "JWT نمایش claimهاست؛ اعتبار آن با signature و سیاست صادرکننده/مخاطب/انقضا بررسی می‌شود. از کتابخانه معتبر، الگوریتم allowlist و کلید trusted issuer؛ iss/aud/exp را بررسی کن و authorization جداگانه. داده و مسیر ارتباط مشتری با API رزرو خودرو را محافظت کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Token",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Signature",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Decision",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "05 JWT validation · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "06 TLS · HTTPS",
+        "text": "TLS محرمانگی و تمامیت انتقال و احراز هویت endpoint را با certificate verification فراهم می‌کند. HTTPS در client→Gateway و در صورت نیاز mTLS/HTTPS برای upstream؛ زنجیره اعتماد، hostname و expiry را بررسی کن. داده و مسیر ارتباط مشتری با API رزرو خودرو را محافظت کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "TLS",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Decision",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "06 TLS · HTTPS · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "07 Input validation · SQL injection",
+        "text": "Input validation شکل و حدود داده را بررسی می‌کند؛ پارامتر SQL داده را از دستور جدا نگه می‌دارد. Prepared/parameterized query و least-privilege DB account؛ اعتبارسنجی مناسب business rule لازم است. داده و مسیر ارتباط مشتری با API رزرو خودرو را محافظت کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Input",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Validate",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Result",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "07 Input validation · SQL injection · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "08 XSS · Output encoding",
+        "text": "XSS وقتی رخ می‌دهد که داده نامطمئن در مرورگر به محتوای قابل اجرا تبدیل شود. برای متن ساده textContent یا template auto-escaping؛ encoding وابسته به context، HTML sanitization لازم برای rich text و CSP دفاع تکمیلی. داده و مسیر ارتباط مشتری با API رزرو خودرو را محافظت کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Input",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Render",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Result",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "08 XSS · Output encoding · Defensive scenario",
+        "metrics": []
+      }
+    ],
+    "topicKeys": [
+      "sec-jwt",
+      "sec-tls",
+      "sec-sqli",
+      "sec-xss"
+    ],
+    "sourceRefs": []
+  },
+  {
+    "id": "security-boundaries",
+    "chapter": "security",
+    "title": "Browser & Service Security | مرورگر و سرویس",
+    "en": "Browser & Service Security",
+    "slides": [],
+    "steps": [
+      {
+        "title": "09 CSRF vs CORS",
+        "text": "CSRF سوءاستفاده از ارسال خودکار credential مرورگر برای تغییر state است؛ CORS کنترل خواندن پاسخ cross-origin است. برای cookie-authenticated state-changing request از CSRF token معتبر، SameSite متناسب و Origin validation بر اساس framework استفاده کن. مرزهای شبکه و مرورگر سامانه رزرو را مشخص کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Request",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Decision",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "09 CSRF vs CORS · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "10 SSRF · Egress allowlist",
+        "text": "SSRF زمانی است که server به درخواست یا مقصدی تحت کنترل داده نامطمئن دسترسی شبکه پیدا کند. مقصد outbound را به سرویس‌های مجاز محدود کن؛ policy egress شبکه و بررسی مقصد/redirect/DNS را با هم اجرا کن. مرزهای شبکه و مرورگر سامانه رزرو را مشخص کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Input",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Destination",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Decision",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "10 SSRF · Egress allowlist · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "11 Vault · Secret management",
+        "text": "Secret manager چرخه دسترسی، نگهداری، چرخش و ابطال اعتبارنامه حساس را مدیریت می‌کند. Vault database secrets engine credential پویا با lease/TTL می‌سازد؛ workload با identity و policy محدود احراز هویت می‌شود، نه token ثابت در Git. مرزهای شبکه و مرورگر سامانه رزرو را مشخص کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Workload",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Vault auth",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Lease",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "11 Vault · Secret management · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "12 Supply chain · SCA · SBOM",
+        "text": "Supply-chain security یعنی کنترل وابستگی، فرایند Build، artifact و provenance در زنجیره توسعه. Lockfile، image digest، SBOM، SCA و image scan را در CI enforce کن؛ فقط artifact بررسی‌شده deploy شود. مرزهای شبکه و مرورگر سامانه رزرو را مشخص کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Source",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Build",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Deploy",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "12 Supply chain · SCA · SBOM · Defensive scenario",
+        "metrics": []
+      }
+    ],
+    "topicKeys": [
+      "sec-csrf",
+      "sec-ssrf",
+      "sec-vault",
+      "sec-supply"
+    ],
+    "sourceRefs": []
+  },
+  {
+    "id": "security-operations",
+    "chapter": "security",
+    "title": "Production Security & CI | امنیت عملیاتی",
+    "en": "Production Security & CI",
+    "slides": [],
+    "steps": [
+      {
+        "title": "13 Security headers · Clickjacking",
+        "text": "Security headers سیاست مرورگر برای محدود کردن محتوا، embedding و نحوه انتقال را اعلام می‌کنند. CSP frame-ancestors برای جلوگیری از embed ناخواسته؛ HSTS پس از HTTPS معتبر؛ nosniff و Content-Type صحیح. کنترل را در CI و محیط تولید سرویس رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Response",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Header policy",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Result",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "13 Security headers · Clickjacking · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "14 Network isolation · Runtime least privilege",
+        "text": "Network isolation مسیرهای ارتباطی را محدود می‌کند؛ least privilege حداقل دسترسی لازم برای اجرای سرویس است. DB خصوصی، network policy deny-by-default، container non-root/read-only و capability/permission محدود. کنترل را در CI و محیط تولید سرویس رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Workload",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Network",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Database",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "14 Network isolation · Runtime least privilege · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "15 Security observability · Incident response",
+        "text": "مشاهده‌پذیری امنیتی رویدادهای معتبر را برای تشخیص و پاسخ به رخداد مرتبط می‌کند. لاگ AuthN/AuthZ، audit و request ID؛ الگوهای تکراری 401/403 و تغییرات حساس را monitor و triage کن. کنترل را در CI و محیط تولید سرویس رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Events",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Correlate",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Respond",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "15 Security observability · Incident response · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "16 Backup · Recovery · Patching",
+        "text": "Backup نسخه بازیابی است؛ Recovery اثبات بازگردانی خدمت و Patching کاهش آسیب‌پذیری شناخته‌شده است. Backup جدا/رمزگذاری/محدود، restore drill با RPO/RTO، patch staged و rollback plan قبل از rollout. کنترل را در CI و محیط تولید سرویس رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Backup",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Restore",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Verify",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "16 Backup · Recovery · Patching · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "17 Code quality · CI security gates",
+        "text": "Quality gate شرایط پذیرش تغییر کد است؛ بررسی کیفیت با تست و امنیت، کنترل‌های متفاوت اما مکمل‌اند. Lint/format، unit/integration test و coverage (مثلاً SonarQube gate)، SAST مثل Semgrep، SCA، secret scan مثل Gitleaks؛ policy violation مانع merge/release شود. کنترل را در CI و محیط تولید سرویس رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Commit",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Quality",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Gate",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "17 Code quality · CI security gates · Defensive scenario",
+        "metrics": []
+      },
+      {
+        "title": "18 API protection · Gateway / WAF",
+        "text": "API protection کنترل مکمل ترافیک و دسترسی در Gateway و App است؛ WAF جایگزین AuthZ یا validation نیست. در Gateway TLS، auth، rate limit per trusted identity، size/time limits؛ در App authorization و schema validation. روی 401/403/413/429 monitor کن. کنترل را در CI و محیط تولید سرویس رزرو خودرو اعمال کن.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Input",
+            "blue"
+          ],
+          [
+            "server",
+            "Gateway / WAF",
+            "Security control",
+            "gold"
+          ],
+          [
+            "tile",
+            "Decision",
+            "Decision",
+            "mint"
+          ]
+        ],
+        "caption": "18 API protection · Gateway / WAF · Defensive scenario",
+        "metrics": []
+      }
+    ],
+    "topicKeys": [
+      "sec-headers",
+      "sec-isolation",
+      "sec-observe",
+      "sec-recovery",
+      "sec-quality",
+      "sec-api"
+    ],
+    "sourceRefs": []
+  },
+  {
+    "id": "website-deployment",
+    "chapter": "website",
+    "title": "از صفر تا Production | Website Deployment",
+    "en": "Website Deployment: from Git to public URL",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 Website architecture | From Git to public URL",
+        "text": "سناریوی Car Pre-sale: سورس در Git، CI تست و Build را اجرا می‌کند، Artifact ثابت ساخته و روی محیط اجرا می‌شود. کاربر با URL دامنه وارد سایت می‌شود. در مراحل بعد هر مرز و سرویس را جدا می‌کنیم. نمونه جاری: وب‌سایت و API پیش‌فروش خودرو.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "Git",
+            "Source code",
+            "blue"
+          ],
+          [
+            "chip",
+            "CI / Build",
+            "Tests + build",
+            "gold"
+          ],
+          [
+            "app",
+            "Artifact",
+            "Immutable image",
+            "purple"
+          ],
+          [
+            "server",
+            "Production",
+            "Running process",
+            "mint"
+          ],
+          [
+            "browser",
+            "Public URL",
+            "presale.example",
+            "blue"
+          ]
+        ],
+        "caption": "Git → آزمون و Build → Artifact مشخص → اجرای سرویس → URL عمومی.",
+        "metrics": []
+      },
+      {
+        "title": "02 Server, OS & application process",
+        "text": "Server می‌تواند دستگاه فیزیکی، VM یا Cloud instance باشد؛ سیستم‌عامل CPU/RAM/Disk/Network را مدیریت می‌کند و فرایند برنامه با PID، Port و lifecycle اجرا می‌شود. Container یک فرایند/محیط ایزوله است، نه الزاماً VM. نمونه جاری: وب‌سایت و API پیش‌فروش خودرو.",
+        "layout": "hostProcess",
+        "items": [
+          [
+            "server",
+            "Physical / VM / Cloud",
+            "Compute host",
+            "blue"
+          ],
+          [
+            "platform",
+            "Operating system",
+            "Resources + networking",
+            "purple"
+          ],
+          [
+            "app",
+            "Car Pre-sale process",
+            "PID + listen :8080",
+            "mint"
+          ]
+        ],
+        "caption": "روی Host، OS منابع را مدیریت می‌کند و Process برنامه روی Port مشخص گوش می‌دهد.",
+        "metrics": []
+      },
+      {
+        "title": "03 Web server, application server & reverse proxy",
+        "text": "NGINX می‌تواند فایل‌های Static را مستقیم سرو کند و درخواست API را به Application Server مانند FastAPI ارسال کند. Reverse Proxy اتصال سمت کاربر و upstream مستقل دارد. Business logic را App اجرا می‌کند، نه Proxy. نمونه جاری: وب‌سایت و API پیش‌فروش خودرو.",
+        "layout": "webServer",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "HTTPS requests",
+            "blue"
+          ],
+          [
+            "proxy",
+            "NGINX",
+            "Web server / proxy",
+            "purple"
+          ],
+          [
+            "code",
+            "Static files",
+            "HTML/CSS/JS",
+            "blue"
+          ],
+          [
+            "server",
+            "App server",
+            "FastAPI / :8080",
+            "mint"
+          ]
+        ],
+        "caption": "NGINX مسیر Static را مستقیم پاسخ می‌دهد؛ /api به Application Server با اتصال upstream منتقل می‌شود.",
+        "metrics": []
+      },
+      {
+        "title": "04 Domain, DNS and TLS",
+        "text": "DNS نام presale.example را به endpoint تبدیل می‌کند؛ Resolver cache با TTL پاسخ را نگه می‌دارد. مرورگر سپس TLS را با بررسی hostname، certificate chain و expiry برقرار می‌کند و HTTP روی HTTPS ارسال می‌شود. CA برای هر درخواست HTTP یک hop شبکه نیست. نمونه جاری: وب‌سایت و API پیش‌فروش خودرو.",
+        "layout": "domainTLS",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "presale.example",
+            "blue"
+          ],
+          [
+            "proxy",
+            "DNS resolver",
+            "Cache + TTL",
+            "purple"
+          ],
+          [
+            "server",
+            "Authoritative DNS",
+            "Record on miss",
+            "mint"
+          ],
+          [
+            "lock",
+            "HTTPS endpoint",
+            "TLS certificate verified",
+            "mint"
+          ]
+        ],
+        "caption": "DNS ابتدا مقصد را پیدا می‌کند؛ TLS هویت endpoint را بررسی و اتصال را رمزنگاری می‌کند.",
+        "metrics": []
+      },
+      {
+        "title": "05 CDN cache hit/miss & purge",
+        "text": "CDN پاسخ cacheable مانند asset نسخه‌دار را نزدیک کاربر نگه می‌دارد. Hit از Edge پاسخ می‌گیرد؛ Miss به origin می‌رود و طبق Cache-Control/TTL cache می‌شود. داده خصوصی را cache عمومی نکن؛ purge هدفمند یا نام فایل نسخه‌دار. نمونه جاری: وب‌سایت و API پیش‌فروش خودرو.",
+        "layout": "cdn",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "GET /app.v2.js",
+            "blue"
+          ],
+          [
+            "cache",
+            "CDN edge",
+            "HIT / MISS",
+            "purple"
+          ],
+          [
+            "server",
+            "Origin / NGINX",
+            "Fetch on miss",
+            "mint"
+          ],
+          [
+            "tile",
+            "Purge / version",
+            "Invalidate targeted key",
+            "gold"
+          ]
+        ],
+        "caption": "HIT: پاسخ از Edge؛ MISS: دریافت از Origin؛ purge یا asset نسخه‌دار برای تغییر محتوا.",
+        "metrics": []
+      },
+      {
+        "title": "06 Development, staging & production",
+        "text": "Development برای توسعه سریع، Staging برای آزمون نزدیک Production و Production برای ترافیک واقعی است. Runtime/Artifact یکسان تا حد ممکن؛ دیتا و credential واقعی جدا. Configuration با ENV و Secret Manager، نه تغییر کد برای هر محیط. نمونه جاری: وب‌سایت و API پیش‌فروش خودرو.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "Development",
+            "Local + test data",
+            "blue"
+          ],
+          [
+            "server",
+            "Staging",
+            "Production-like",
+            "purple"
+          ],
+          [
+            "server",
+            "Production",
+            "Real traffic + data",
+            "mint"
+          ]
+        ],
+        "caption": "محیط‌ها سرویس‌های مشابه دارند، اما داده، دسترسی و secrets از هم جدا می‌مانند.",
+        "metrics": []
+      },
+      {
+        "title": "07 Build, Artifact & promotion",
+        "text": "CI کد commit‌شده را تست و با dependency lockfile Image می‌سازد. Digest Artifact ثابت را registry منتشر می‌کند. همان Image تأییدشده از Staging به Production promotion می‌شود؛ rebuild جداگانه ممکن است خروجی متفاوت بسازد. نمونه جاری: وب‌سایت و API پیش‌فروش خودرو.",
+        "layout": "artifactPromotion",
+        "items": [
+          [
+            "code",
+            "Git commit",
+            "Versioned source",
+            "blue"
+          ],
+          [
+            "chip",
+            "CI build",
+            "Tests + scan",
+            "gold"
+          ],
+          [
+            "app",
+            "Registry / Image",
+            "Immutable digest",
+            "purple"
+          ],
+          [
+            "server",
+            "Staging",
+            "Verify same digest",
+            "mint"
+          ],
+          [
+            "server",
+            "Production",
+            "Promote same digest",
+            "mint"
+          ]
+        ],
+        "caption": "Build یک بار، بررسی در Staging، سپس promotion همان digest به Production.",
+        "metrics": []
+      },
+      {
+        "title": "08 Deployment strategies",
+        "text": "Recreate نسخه قبلی را متوقف و نسخه جدید را شروع می‌کند؛ Rolling replicaها را تدریجی عوض می‌کند؛ Blue-Green دو محیط دارد و traffic تغییر مسیر می‌دهد؛ Canary درصد کمی از traffic را ابتدا به نسخه تازه می‌دهد. انتخاب بستگی به ظرفیت و ریسک دارد. نمونه جاری: وب‌سایت و API پیش‌فروش خودرو.",
+        "layout": "releaseOverview",
+        "items": [
+          [
+            "server",
+            "Recreate",
+            "Stop → start",
+            "red"
+          ],
+          [
+            "server",
+            "Rolling",
+            "Replace in batches",
+            "blue"
+          ],
+          [
+            "proxy",
+            "Blue-Green",
+            "Switch traffic",
+            "purple"
+          ],
+          [
+            "proxy",
+            "Canary",
+            "Small share first",
+            "mint"
+          ]
+        ],
+        "caption": "استراتژی‌ها از نظر downtime، ظرفیت اضافه، سرعت rollback و کنترل ریسک متفاوت‌اند.",
+        "metrics": []
+      },
+      {
+        "title": "09 Load balancer, health & data services",
+        "text": "Load Balancer فقط به replicaهای Ready مسیر می‌دهد. DB منبع داده پایدار، Redis برای cache/session طبق سیاست، Queue برای کار غیرهم‌زمان است. Appهای stateless و مدیریت state مشترک scaling را تسهیل می‌کنند؛ readiness و liveness هدف جدا دارند. نمونه جاری: وب‌سایت و API پیش‌فروش خودرو.",
+        "layout": "websiteScale",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "Requests",
+            "blue"
+          ],
+          [
+            "proxy",
+            "Load Balancer",
+            "Ready only",
+            "purple"
+          ],
+          [
+            "server",
+            "API 1",
+            "Ready",
+            "mint"
+          ],
+          [
+            "server",
+            "API 2",
+            "Ready",
+            "mint"
+          ],
+          [
+            "db",
+            "DB",
+            "Reservations",
+            "blue"
+          ],
+          [
+            "cache",
+            "Redis",
+            "Cache/session",
+            "gold"
+          ],
+          [
+            "queue",
+            "Queue",
+            "Background work",
+            "purple"
+          ]
+        ],
+        "caption": "Load balancer به APIهای آماده مسیر می‌دهد؛ DB، cache و queue سرویس‌های مستقل و مشترک‌اند.",
+        "metrics": []
+      },
+      {
+        "title": "10 Observability, verification & rollback",
+        "text": "پس از استقرار، smoke test، health/readiness، error rate، p95 latency، log و trace را بررسی کن. اگر معیارها نقض شد rollout را متوقف و Artifact قبلی را بازیابی کن. تغییر schema/data باید backward compatible یا برنامه rollback مستقل داشته باشد؛ restore آزموده‌شده ضروری است. نمونه جاری: وب‌سایت و API پیش‌فروش خودرو.",
+        "layout": "rollback",
+        "items": [
+          [
+            "server",
+            "Production",
+            "New artifact",
+            "mint"
+          ],
+          [
+            "chip",
+            "Verify",
+            "HTTP smoke + metrics",
+            "blue"
+          ],
+          [
+            "shield",
+            "Gate",
+            "SLO / error budget",
+            "purple"
+          ],
+          [
+            "app",
+            "Rollback",
+            "Previous digest",
+            "red"
+          ]
+        ],
+        "caption": "تأیید release با smoke/metrics؛ در شکست gate، rollback Artifact قبلی با توجه به schema/data.",
+        "metrics": []
+      }
+    ],
+    "sourceRefs": []
+  },
+  {
     "id": "capstone",
     "chapter": "capstone",
-    "title": "معماری یکپارچه PackStore",
+    "title": "پروژهٔ نهایی | Car Pre-sale",
     "en": "From Zero to Production",
     "slides": [
       101,
@@ -2612,14 +4943,14 @@
     ],
     "steps": [
       {
-        "title": "ثبت سفارش از مرورگر",
-        "text": "Browser درخواست REST می‌فرستد؛ Backend هویت/مجوز و مقدار معتبر را بررسی می‌کند. قیمت از منبع معتبر می‌آید.",
+        "title": "چرخه ثبت رزرو",
+        "text": "Browser درخواست POST /reservations می‌فرستد؛ Backend هویت/مجوز و مقدار معتبر را بررسی می‌کند. کنترل نهایی ظرفیت در DB است.",
         "layout": "flow",
         "items": [
           [
             "browser",
             "Browser",
-            "Purchase",
+            "Reserve car",
             "blue"
           ],
           [
@@ -2639,8 +4970,8 @@
         "metrics": []
       },
       {
-        "title": "ثبت پایدار و Cache",
-        "text": "Order به صورت تراکنشی در DB ثبت می‌شود. کلید Idempotency تکرار اثر را کنترل می‌کند و تغییرات Cache با Invalidation هماهنگ می‌شوند.",
+        "title": "Database و Cache",
+        "text": "ظرفیت به شکل اتمیک کم و رزرو در DB ثبت می‌شود. کلید Idempotency تکرار اثر را کنترل می‌کند. Redis فقط کش اطلاعات عمومی مدل خودرو یا نمایش وضعیت رزرو است، نه مرجع ظرفیت.",
         "layout": "branch",
         "items": [
           [
@@ -2652,7 +4983,7 @@
           [
             "db",
             "PostgreSQL",
-            "Durable order",
+            "Durable reservation",
             "mint"
           ],
           [
@@ -2666,20 +4997,20 @@
         "metrics": []
       },
       {
-        "title": "پردازش پس‌زمینه",
-        "text": "رویداد ساختگی order.created در صف منتشر و Worker بدون تماس با مشتری واقعی آن را پردازش می‌کند. Retry و DLQ را بررسی کن.",
+        "title": "Background Processing",
+        "text": "رویداد reservation.created فقط پس از commit از Outbox به صف منتشر می‌شود. Worker اعلان فرضی را پردازش می‌کند؛ Retry و DLQ را بررسی کن.",
         "layout": "flow",
         "items": [
           [
             "server",
             "API / Outbox",
-            "Committed order event",
+            "Committed reservation event",
             "mint"
           ],
           [
             "queue",
             "RabbitMQ",
-            "order.created",
+            "reservation.created",
             "gold"
           ],
           [
@@ -2693,7 +5024,7 @@
         "metrics": []
       },
       {
-        "title": "تحویل و عملیات",
+        "title": "Delivery و Operations",
         "text": "تست، Build، Image digest، Deploy محلی و بازگشت قابل تکرار. Metrics/Logs/Trace برای اثبات رفتار ثبت کن.",
         "layout": "flow",
         "items": [
@@ -2722,7 +5053,7 @@
             "blue"
           ]
         ],
-        "caption": "Submit evidence across all seven chapters",
+        "caption": "Deploy and verify the reservation service",
         "metrics": []
       }
     ],

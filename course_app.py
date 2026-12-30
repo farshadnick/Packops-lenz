@@ -33,6 +33,9 @@ ORIGINS = configured_origins()
 MAX_ATTEMPTS = 20000
 RETENTION_SECONDS = 30 * 86400
 ASSETS = {"/static/course-labs.zip": ("course-labs.zip", "application/zip"), "/static/logo.png": ("logo.png", "image/png"), "/": ("learn.html", "text/html; charset=utf-8"), "/learn": ("learn.html", "text/html; charset=utf-8"), "/practice": ("index.html", "text/html; charset=utf-8"), "/static/learn.js": ("learn.js", "text/javascript; charset=utf-8"), "/static/learn.css": ("learn.css", "text/css; charset=utf-8"), "/static/learn-scenes.json": ("learn-scenes.json", "application/json; charset=utf-8"), "/static/style.css": ("style.css", "text/css; charset=utf-8"), "/static/app.js": ("app.js", "text/javascript; charset=utf-8"), "/static/Vazirmatn-Regular.woff2": ("Vazirmatn-Regular.woff2", "font/woff2")}
+for name in ("IRANYekanXFaNum-Regular.woff","IRANYekanXFaNum-Medium.woff","IRANYekanXFaNum-Bold.woff","IRANYekanXFaNum-ExtraBold.woff"):
+    ASSETS["/static/assets/"+name] = ("assets/"+name, "font/woff")
+ASSETS["/static/assets/mentor.webp"] = ("assets/mentor.webp", "image/webp")
 # Small, immutable build assets are loaded once, not read from disk on every hit.
 ASSET_DATA = {}
 for path, (name, ctype) in ASSETS.items():
@@ -206,5 +209,4 @@ class BoundedServer(ThreadingHTTPServer):
         finally: self.slots.release()
 
 if __name__=="__main__":
-    init()
-    BoundedServer(("0.0.0.0",8000),Handler).serve_forever()
+    raise SystemExit("Protected deployment: run auth_app.py or Docker Compose, not course_app.py.")

@@ -3,11 +3,11 @@
     "id": "software",
     "folder": "01-software-fundamentals",
     "title": "مبانی نرم‌افزار",
-    "why": "کدی که روی لپ‌تاپ توسعه‌دهنده اجرا می‌شود ممکن است به خاطر تفاوت Runtime یا Dependency در Production خراب شود. باید بدانیم سیستم‌عامل دقیقاً چه چیزی را اجرا می‌کند.",
+    "why": "کدی که روی لپ‌تاپ توسعه‌دهنده اجرا می‌شود ممکن است به خاطر تفاوت Runtime یا Dependency در Production خراب شود. باید بدانیم سیستم‌عامل دقیقاً چه چیزی را اجرا می‌کند. نمونه جاری: سامانه پیش‌فروش خودرو.",
     "concepts": [
       [
         "Syntax، Semantics و Variable",
-        "Syntax شکل صحیح نوشتن کد و Semantics معنای آن است. Variable نام برای یک مقدار، Constant مقداری است که قرار نیست تغییر کند. مثال: retries=3، healthy=True؛ عبارت retries < 3 یک Boolean است."
+        "Syntax شکل صحیح نوشتن کد و Semantics معنای آن است. Variable نام برای یک مقدار، Constant مقداری است که قرار نیست تغییر کند. مثال: stock=100، eligible=True؛ عبارت stock > 0 یک Boolean است."
       ],
       [
         "Control Flow و Function",
@@ -46,7 +46,7 @@
         "Go و Rust معمولاً باینری AOT می‌سازند؛ Java دارای JAR و JVM/JIT است؛ Python دارای bytecode و Runtime؛ TypeScript به JS تبدیل می‌شود. Dependency lockfile و تنظیمات محیط تفاوت اجرای توسعه و تولید را کاهش می‌دهند."
       ]
     ],
-    "commands": "python3 01-software-fundamentals/lab.py\nAPP_PORT=9000 python3 01-software-fundamentals/lab.py",
+    "commands": "# بعد از استخراج ZIP وارد پوشه programming-fundamentals شو\npython3 01-software-fundamentals/lab.py\nAPP_PORT=9000 python3 01-software-fundamentals/lab.py",
     "outcome": "PID نخ و پردازش اصلی یکسان، PID پردازش فرزند متفاوت است. مقدار APP_PORT در اجرای دوم 9000 می‌شود.",
     "exercises": [
       "APP_PORT را اعتبارسنجی کن و فقط عدد ۱ تا ۶۵۵۳۵ را بپذیر؛ پیش‌فرض 8080.",
@@ -95,7 +95,7 @@
       {
         "number": 6,
         "title": "Programming terminology: the basics",
-        "body": "How do we turn a problem into executable instructions?\n\nSyntax & semantics: language rules and the meaning of code. Example: price = 100.\n\nVariable & constant: a named value and a value intended not to change.\n\nData type: integer, float, string, boolean; e.g. retries = 3, healthy = True.\n\nOperator & expression: calculate or compare values; e.g. retries < 3.",
+        "body": "How do we turn a problem into executable instructions?\n\nSyntax & semantics: language rules and the meaning of code. Example: price = 100.\n\nVariable & constant: a named value and a value intended not to change.\n\nData type: integer, float, string, boolean; e.g. retries = 3, healthy = True.\n\nOperator & expression: calculate or compare values; e.g. stock > 0.",
         "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_progterm_1_20261227"
       },
       {
@@ -254,7 +254,7 @@
     "id": "web",
     "folder": "02-web-fundamentals",
     "title": "مبانی وب",
-    "why": "قیمت و مجوز خرید را Backend تعیین می‌کند، نه رابط کاربری. DevOps باید بتواند مرز HTTP، شبکه و منطق برنامه را تشخیص دهد.",
+    "why": "قیمت و مجوز خرید را Backend تعیین می‌کند، نه رابط کاربری. DevOps باید بتواند مرز HTTP، شبکه و منطق برنامه را تشخیص دهد. نمونه جاری: سامانه پیش‌فروش خودرو.",
     "concepts": [
       [
         "HTTP anatomy",
@@ -273,14 +273,14 @@
         "Authentication هویت و Authorization اجازهٔ عملیات را تعیین می‌کند. Session سمت سرور قابل لغو است. JWT امضاشده الزاماً رمزگذاری نشده؛ امضا، exp، issuer، audience و scope را اعتبارسنجی کن. OAuth برای واگذاری دسترسی و OIDC برای هویت."
       ]
     ],
-    "commands": "python3 02-web-fundamentals/lab.py\n# ترمینال دوم:\ncurl -i http://127.0.0.1:8080/products\ncurl -i http://127.0.0.1:8080/admin\ncurl -i -H 'Authorization: Bearer demo-user' http://127.0.0.1:8080/admin\ncurl -i -H 'Authorization: Bearer demo-admin' http://127.0.0.1:8080/admin\ncurl -i -H 'Content-Type: application/json' -d '{\"product_id\":42,\"quantity\":2}' http://127.0.0.1:8080/orders",
-    "outcome": "وضعیت‌های مورد انتظار به‌ترتیب 200، 401، 403، 200، 201؛ مجموع سفارش دو کتاب 40. توکن‌های demo فقط برای مثال محلی هستند.",
+    "commands": "# بعد از استخراج ZIP وارد پوشه programming-fundamentals شو\npython3 02-web-fundamentals/lab.py\n# ترمینال دوم:\ncurl -i http://127.0.0.1:8080/products\ncurl -i http://127.0.0.1:8080/admin\ncurl -i -H 'Authorization: Bearer demo-user' http://127.0.0.1:8080/admin\ncurl -i -H 'Authorization: Bearer demo-admin' http://127.0.0.1:8080/admin\ncurl -i -H 'Content-Type: application/json' -d '{\"product_id\":42,\"quantity\":2}' http://127.0.0.1:8080/orders",
+    "outcome": "در Lab سازگار قدیمی /products و /orders نام endpointهای محلی نمونه quote هستند، نه رزرو واقعی. وضعیت‌ها 200، 401، 403، 200، 201؛ مجموع فرضی دو Sedan برابر 40. تمرین جدید /cars و /reservations در examples/ قرار دارد.",
     "exercises": [
       "با curl پاسخ‌های 404 و 400 ایجاد کن و اجزای پاسخ را جدا بنویس.",
       "GET /products/42 و PATCH /products/42 را با اعتبارسنجی و مجوز مدیر اضافه کن؛ تعداد منفی رد شود.",
       "یک HTML ساده با fetch بساز. تغییر قیمت نمایشی مرورگر نباید قیمت سرور را عوض کند.",
       "برای ورود مرورگر، دسترسی شخص ثالث و API داخلی بین Session، JWT، OIDC و API key انتخاب کن؛ REST/GraphQL/gRPC را مقایسه کن.",
-      "با کتابخانه معتبر JWT در محیط محلی، توکن منقضی و audience غلط را رد کن؛ از توکن واقعی استفاده نکن."
+      "با Sedanخانه معتبر JWT در محیط محلی، توکن منقضی و audience غلط را رد کن؛ از توکن واقعی استفاده نکن."
     ],
     "accept": "Status درست، اعتبارسنجی Backend، تمایز 401/403 و طراحی امن هویت.",
     "sources": [
@@ -404,15 +404,15 @@
     "id": "database",
     "folder": "03-databases",
     "title": "پایگاه داده",
-    "why": "اطلاعات ثبت‌نام نباید بعد از Restart از دست بروند یا شهریه دوبار ثبت شود. مدل داده و بازیابی، جزء معماری‌اند.",
+    "why": "اطلاعات رزرو نباید بعد از Restart از دست بروند یا شهریه دوبار ثبت شود. مدل داده و بازیابی، جزء معماری‌اند. نمونه جاری: سامانه پیش‌فروش خودرو.",
     "concepts": [
       [
         "مدل‌های داده",
         "PostgreSQL/MySQL رابطه‌ای؛ MongoDB سندی؛ Redis کلید-مقدار؛ Cassandra wide-column؛ Neo4j گراف؛ Elasticsearch/OpenSearch جست‌وجو؛ InfluxDB/TimescaleDB سری زمانی؛ Qdrant برداری. مدل را براساس Query و تضمین‌ها انتخاب کن."
       ],
       [
-        "مدل دانشگاه",
-        "Students ↔ Enrollments ↔ Courses با PK، FK و UNIQUE. ثبت‌نام رابطه چندبه‌چند است؛ Join از روی جدول واسط."
+        "مدل پیش‌فروش خودرو",
+        "Customers ↔ Reservations ↔ Car Models با PK، FK و UNIQUE. رزرو رابطه چندبه‌چند است؛ Join از روی جدول واسط."
       ],
       [
         "Index و EXPLAIN",
@@ -423,12 +423,12 @@
         "Atomicity همه یا هیچ؛ Consistency حفظ قواعد؛ Isolation جداسازی تراکنش‌ها؛ Durability ماندگاری. Volume به تنهایی Backup نیست و یک تراکنش محلی پرداخت خارجی را Rollback نمی‌کند."
       ]
     ],
-    "commands": "python3 03-databases/lab.py",
-    "outcome": "JOIN دانشجو و دوره را نشان می‌دهد؛ EXPLAIN قبل و بعد از Index تغییر می‌کند؛ تراکنش ناقص Rollback و Backup در یک دیتابیس دیگر Restore می‌شود (SQLite برای آموزش).",
+    "commands": "# بعد از استخراج ZIP وارد پوشه programming-fundamentals شو\npython3 03-databases/lab.py",
+    "outcome": "JOIN مشتریان و مدل‌های خودرو با جدول reservations؛ EXPLAIN، Rollback و Backup/Restore.",
     "exercises": [
-      "جداول دانشجو، دوره و ثبت‌نام با FK/UNIQUE طراحی کن؛ دوره‌های هر دانشجو و تعداد ثبت‌نام هر دوره را Query بگیر.",
+      "customers، car_models و reservations با FK/UNIQUE طراحی کن؛ مدل‌های رزروشده هر مشتری و تعداد رزرو هر مدل را Query بگیر.",
       "۱۰ هزار رکورد ساختگی بساز و EXPLAIN را قبل و بعد از Index ایمیل مقایسه کن.",
-      "تراکنش ثبت‌نام/پرداخت را عمداً Fail کن؛ بدون رکورد ناقص، Backup بگیر و Restore را با تعداد و Join بررسی کن.",
+      "تراکنش رزرو/پرداخت را عمداً Fail کن؛ بدون رکورد ناقص، Backup بگیر و Restore را با تعداد و Join بررسی کن.",
       "هشت Workload را به مدل‌های داده مناسب نسبت بده؛ PostgreSQL و MySQL را با نیاز واقعی مقایسه کن."
     ],
     "accept": "قیدهای فعال، تست Duplicate/Rollback، خروجی Query و مدرک Restore موفق.",
@@ -464,13 +464,13 @@
       {
         "number": 53,
         "title": "RELATIONAL DATABASES",
-        "body": "Why store students, courses and enrollments in separate tables?\n\nRows store entities; primary keys uniquely identify their records.\n\nForeign keys link enrollments to students and courses.\n\nUse relational databases when relationships and integrity are important.\n\nUNIVERSITY: MANY-TO-MANY\n\nStudents\n\nEnrollment\n\nCourses\n\nPK student_id\nName\n\nFK student_id\nFK course_id\n\nPK course_id\nTitle\n\n1 student  ↔  many enrollments  ↔  1 course",
+        "body": "Why store students, courses and enrollments in separate tables?\n\nRows store entities; primary keys uniquely identify their records.\n\nForeign keys link enrollments to students and courses.\n\nUse relational databases when relationships and integrity are important.\n\nUNIVERSITY: MANY-TO-MANY\n\nCustomers\n\nEnrollment\n\nCar Models\n\nPK student_id\nName\n\nFK student_id\nFK course_id\n\nPK course_id\nTitle\n\n1 student  ↔  many enrollments  ↔  1 course",
         "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_choices_2"
       },
       {
         "number": 54,
         "title": "UNIVERSITY DATABASE MODEL",
-        "body": "Student and course form a many-to-many relationship via enrollments\n\nStudents | Enrollments | Courses\nstudent_id (PK) | enrollment_id (PK) | course_id (PK)\nname | student_id (FK) | title\nemail (unique) | course_id (FK) | credits\n1 student | many enrollments | 1 course",
+        "body": "Student and course form a many-to-many relationship via enrollments\n\nCustomers | Reservations | Car Models\nstudent_id (PK) | enrollment_id (PK) | course_id (PK)\nname | student_id (FK) | title\nemail (unique) | course_id (FK) | credits\n1 student | many enrollments | 1 course",
         "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_visual_matrix_4"
       },
       {
@@ -557,7 +557,7 @@
     "id": "cache",
     "folder": "04-caching",
     "title": "کش",
-    "why": "خواندن پرتکرار قیمت محصول از دیتابیس هزینه دارد؛ اما قیمت کهنه ممکن است تصمیم خرید نادرست بسازد.",
+    "why": "خواندن پرتکرار قیمت محصول از دیتابیس هزینه دارد؛ اما قیمت کهنه ممکن است تصمیم خرید نادرست بسازد. نمونه جاری: سامانه پیش‌فروش خودرو.",
     "concepts": [
       [
         "Cache-aside",
@@ -576,7 +576,7 @@
         "انقضای همزمان کلیدها فشار ناگهانی بر دیتابیس ایجاد می‌کند؛ TTL jitter و single-flight راه‌حل‌های رایج‌اند."
       ]
     ],
-    "commands": "python3 04-caching/lab.py",
+    "commands": "# بعد از استخراج ZIP وارد پوشه programming-fundamentals شو\npython3 04-caching/lab.py",
     "outcome": "یک Miss، یک Hit، بعد از تغییر قیمت Miss جدید و بعد از انقضا Miss دیگر؛ قیمت از 20 به 25 می‌رسد و شمارنده‌ها 1 Hit / 3 Miss می‌شوند.",
     "exercises": [
       "نسبت Hit را برای ده خواندن حساب کن؛ TTL یک ثانیه و ساعت شبیه‌سازی‌شده را تست کن.",
@@ -640,7 +640,7 @@
     "id": "messaging",
     "folder": "05-messaging",
     "title": "پیام‌رسانی",
-    "why": "Checkout نباید منتظر ارسال اعلان بماند. Broker کار طولانی را از Request همزمان جدا می‌کند.",
+    "why": "Reservation request نباید منتظر ارسال اعلان بماند. Broker کار طولانی را از Request همزمان جدا می‌کند. نمونه جاری: سامانه پیش‌فروش خودرو.",
     "concepts": [
       [
         "RabbitMQ",
@@ -659,13 +659,13 @@
         "شناسه Order یا Event را همراه اثر آن اتمیک و پایدار ثبت کن. تحویل دوباره نباید اثر دوباره بسازد."
       ]
     ],
-    "commands": "python3 05-messaging/lab.py",
+    "commands": "# بعد از استخراج ZIP وارد پوشه programming-fundamentals شو\npython3 05-messaging/lab.py",
     "outcome": "در شبیه‌سازی پیام تکراری a یک‌بار پردازش می‌شود، b پس از خطای موقت موفق است و c بعد از ۳ تلاش در DLQ قرار می‌گیرد.",
     "exercises": [
-      "مسیر Checkout همزمان و غیرهمزمان را رسم کن؛ زمان پاسخ و زمان کل پردازش را جدا کن.",
+      "مسیر Reservation request همزمان و غیرهمزمان را رسم کن؛ زمان پاسخ و زمان کل پردازش را جدا کن.",
       "پیام تکراری و خطای موقت اضافه کن؛ تعداد تلاش، اثر موفق و DLQ را ثبت کن.",
       "در RabbitMQ محلی صف و DLQ بساز؛ Reject بدون Requeue و ACK بعد از Commit را آزمایش کن.",
-      "برای پنج رخداد ساختگی سفارشی در Kafka کلید Partition انتخاب کن؛ Group مستقل، Offset و Replay را توضیح بده."
+      "برای پنج رخداد ساختگی رزروی در Kafka کلید Partition انتخاب کن؛ Group مستقل، Offset و Replay را توضیح بده."
     ],
     "accept": "پیام تکراری اثر تکراری ایجاد نکند؛ خطای دائم حداکثر سه تلاش؛ تفاوت Queue و Stream روشن باشد.",
     "sources": [
@@ -729,7 +729,7 @@
     "id": "architecture",
     "folder": "06-architecture",
     "title": "معماری نرم‌افزار",
-    "why": "قبل از تبدیل فروشگاه به Microservice باید گلوگاه‌ واقعی و هزینه پیچیدگی توزیع را بدانیم.",
+    "why": "قبل از تبدیل فروشگاه به Microservice باید گلوگاه‌ واقعی و هزینه پیچیدگی توزیع را بدانیم. نمونه جاری: سامانه پیش‌فروش خودرو.",
     "concepts": [
       [
         "Monolith و Microservices",
@@ -748,7 +748,7 @@
         "Vertical ظرفیت ماشین؛ Horizontal تعداد Replica. API Stateless مقیاس‌پذیرتر است؛ داده Stateful بیرون پردازش. Timeout، Retry محدود، Circuit Breaker و Readiness برای تاب‌آوری."
       ]
     ],
-    "commands": "python3 06-architecture/lab.py",
+    "commands": "# بعد از استخراج ZIP وارد پوشه programming-fundamentals شو\npython3 06-architecture/lab.py",
     "outcome": "Round-robin بین سه Backend سالم، سپس دو Backend سالم؛ هنگام نبودن Backend سالم وضعیت 503. خروجی Trace ID دارد.",
     "exercises": [
       "برای 504 ناشی از DB کند مسیر درخواست و سه متریک مرتبط را مشخص کن.",
@@ -830,7 +830,7 @@
     "id": "workflow",
     "folder": "07-development-workflow",
     "title": "فرایند توسعه",
-    "why": "می‌خواهیم دقیقاً همان نسخه‌ای را در Production منتشر کنیم که تست کرده‌ایم.",
+    "why": "می‌خواهیم دقیقاً همان نسخه‌ای را در Production منتشر کنیم که تست کرده‌ایم. نمونه جاری: سامانه پیش‌فروش خودرو.",
     "concepts": [
       [
         "Git و CI",
@@ -849,7 +849,7 @@
         "Rolling جایگزینی تدریجی؛ Blue-Green دو محیط و تغییر مسیر؛ Canary درصد کوچک ترافیک. Rollback به نسخه سالم با سازگاری migration."
       ]
     ],
-    "commands": "python3 -m unittest discover -s tests -v\npython3 07-development-workflow/build.py\npython3 07-development-workflow/build.py",
+    "commands": "# بعد از استخراج ZIP وارد پوشه programming-fundamentals شو\npython3 -m unittest discover -s tests -v\npython3 07-development-workflow/build.py\npython3 07-development-workflow/build.py",
     "outcome": "دو Build بدون تغییر سورس باید SHA256 یکسان و ZIP با همان نام تولید کند؛ dist در Git نادیده گرفته می‌شود.",
     "exercises": [
       "Branch بساز، تغییر کوچک با Unit Test انجام بده، Diff را ببین و Commit کن.",
@@ -926,8 +926,8 @@
   {
     "id": "capstone",
     "folder": "08-capstone",
-    "title": "پروژه نهایی PackStore",
-    "why": "تمام هفت فصل را در فروشگاه آموزشی فرضی PackStore ترکیب کن. هیچ پرداخت یا ایمیل واقعی ارسال نکن.",
+    "title": "پروژه نهایی Car Pre-sale",
+    "why": "تمام هفت فصل را در فروشگاه آموزشی فرضی Car Pre-sale ترکیب کن. هیچ پرداخت یا ایمیل واقعی ارسال نکن. نمونه جاری: سامانه پیش‌فروش خودرو.",
     "concepts": [
       [
         "مرحله ۱ | Runtime (۱۰ امتیاز)",
@@ -935,7 +935,7 @@
       ],
       [
         "مرحله ۲ | Web (۲۰)",
-        "GET /products، POST /orders، GET /orders/:id. کاربر فقط سفارش خودش را ببیند؛ 400/401/403/404/201 را تست کن."
+        "GET /cars، POST /reservations، GET /reservations/:id؛ کاربر فقط رزرو خودش را ببیند؛ 400/401/403/404/201 را تست کن."
       ],
       [
         "مرحله ۳ | Database (۲۰)",
@@ -958,7 +958,7 @@
         "Branch/PR، Unit/Integration tests، Image نسخه‌دار، Deploy محلی و Rollback runbook. Secret واقعی وارد Git نشود."
       ]
     ],
-    "commands": "# پس از ساخت پروژه\npython3 -m unittest discover -s tests -v\n# README, architecture.md, migrations, tests, runbook",
+    "commands": "# بعد از استخراج ZIP وارد پوشه programming-fundamentals شو\n# پس از ساخت پروژه\npython3 -m unittest discover -s tests -v\n# README, architecture.md, migrations, tests, runbook",
     "outcome": "جمع ۱۰۰ امتیاز؛ هدف ساخت یک سیستم قابل اجرا و توضیح‌پذیر است، نه انتخاب فناوری محبوب.",
     "exercises": [
       "README اجرای قابل تکرار، Architecture Diagram، Schema/Migrations، گزارش Test و Log/Trace پاکسازی‌شده، Build Configuration و Runbook آماده کن.",

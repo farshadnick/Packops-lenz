@@ -1,5 +1,4 @@
-# Preserve the original Compose project name so upgrades retain the SQLite volume.
-name: packops-lab
+name: packops-packterm-private
 services:
   app:
     build: .
@@ -9,19 +8,26 @@ services:
     security_opt: ["no-new-privileges:true"]
     tmpfs: ["/tmp:size=16m,mode=1777"]
     environment:
-      LENZ_PORT: "${LENZ_PORT:-8088}"
-      LENZ_PUBLIC_ORIGIN: "${LENZ_PUBLIC_ORIGIN:-}"
-    volumes: ["lab-data:/data"]
-    networks: [private]
-    pids_limit: 64
-    mem_limit: 256m
-    cpus: 1
+      PACKTERM_PUBLIC_ORIGIN: "${PACKTERM_PUBLIC_ORIGIN:?Set HTTPS service origin}"
+      PACKTERM_WP_ORIGIN: "${PACKTERM_WP_ORIGIN:-https://packops.ir}"
+      PACKTERM_BRIDGE_KEY: "${PACKTERM_BRIDGE_KEY:?Generate 64-hex secret}"
+      PACKTERM_ENTITLEMENT_MODE: "${PACKTERM_ENTITLEMENT_MODE:-woocommerce}"
+      PACKTERM_RESOURCE_ID: "${PACKTERM_RESOURCE_ID:-9309}"
+      PACKTERM_ENTITLEMENT_SECONDS: "${PACKTERM_ENTITLEMENT_SECONDS:-90}"
+      PACKTERM_SESSION_SECONDS: "${PACKTERM_SESSION_SECONDS:-14400}"
+      LAB_DB: /data/lab.sqlite
+    volumes: ["packterm-data:/data"]
+    networks: [backend]
+    pids_limit: 96
+    mem_limit: 512m
+    cpus: 2
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).read()"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=2).read()"]
       interval: 15s
       timeout: 3s
       retries: 5
+      start_period: 10s
   gateway:
     image: nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
     read_only: true
@@ -29,18 +35,17 @@ services:
     security_opt: ["no-new-privileges:true"]
     tmpfs: ["/tmp:size=16m,mode=1777"]
     volumes: ["./nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
-    ports: ["${LENZ_BIND_ADDRESS:-127.0.0.1}:${LENZ_PORT:-8088}:8080"]
-    networks: [edge, private]
+    ports: ["127.0.0.1:${PACKTERM_GATEWAY_PORT:-8088}:8080"]
+    networks: [backend]
     depends_on:
       app:
         condition: service_healthy
     pids_limit: 32
-    mem_limit: 64m
+    mem_limit: 128m
     cpus: 0.5
     restart: unless-stopped
 networks:
-  edge: {}
-  private:
-    internal: true
+  # No host port for the application; outbound HTTPS to WordPress is needed.
+  backend: {}
 volumes:
-  lab-data: {}
+  packterm-data: {}

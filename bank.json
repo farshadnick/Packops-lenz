@@ -4,7 +4,7 @@
     "title": "مبانی نرم‌افزار",
     "en": "Software Fundamentals",
     "description": "از Source Code تا Runtime؛ نوع داده، خطا و ساخت برنامه.",
-    "scenario": "تیم شما باید سرویس ثبت‌نام را از کد به یک برنامه قابل اجرا تبدیل کند.",
+    "scenario": "تیم شما باید سرویس پیش‌فروش خودرو را از کد به برنامه قابل اجرا تبدیل کند.",
     "questions": [
       {
         "id": "software-1",
@@ -61,7 +61,7 @@
     "title": "مبانی وب",
     "en": "Web Fundamentals",
     "description": "HTTP، REST، JSON، Session و وضعیت پاسخ.",
-    "scenario": "مرورگر هنرجو می‌خواهد یک تلاش جدید برای آزمون ثبت کند.",
+    "scenario": "مرورگر مشتری می‌خواهد یک رزرو خودرو ثبت کند.",
     "questions": [
       {
         "id": "web-1",
@@ -118,7 +118,7 @@
     "title": "پایگاه داده",
     "en": "Databases",
     "description": "مدل رابطه‌ای، Index، ACID و Query.",
-    "scenario": "نمرات هنرجوها باید پایدار بماند و هر تلاش به صاحب خودش مربوط باشد.",
+    "scenario": "ظرفیت خودرو باید پایدار بماند و هر رزرو به مشتری خودش مرتبط باشد.",
     "questions": [
       {
         "id": "database-1",
@@ -134,7 +134,7 @@
       },
       {
         "id": "database-2",
-        "prompt": "در یک تراکنش، ثبت پاسخ و نمره باید هر دو انجام شوند یا هیچ‌کدام. کدام خاصیت؟",
+        "prompt": "در یک تراکنش، کم‌کردن موجودی و ایجاد رزرو باید هر دو انجام شوند یا هیچ‌کدام. کدام خاصیت؟",
         "options": [
           "Availability",
           "Durability",
@@ -175,7 +175,7 @@
     "title": "کش",
     "en": "Caching",
     "description": "Cache-aside، Hit/Miss، TTL و Invalidation.",
-    "scenario": "کاتالوگ سؤال‌ها زیاد خوانده می‌شود و لازم نیست هر بار محاسبه شود.",
+    "scenario": "کاتالوگ عمومی خودروها بار خواندن زیاد دارد؛ DB مرجع ظرفیت واقعی است.",
     "questions": [
       {
         "id": "cache-1",
@@ -232,7 +232,7 @@
     "title": "پیام‌رسانی",
     "en": "Messaging",
     "description": "Queue، ACK، Retry، Idempotency و DLQ.",
-    "scenario": "تصحیح یک تمرین سنگین است؛ API نباید مرورگر را منتظر نگه دارد.",
+    "scenario": "ارسال اعلان رزرو طولانی است؛ API نباید مرورگر را پس از ثبت موفق منتظر بگذارد.",
     "questions": [
       {
         "id": "messaging-1",
@@ -260,7 +260,7 @@
       },
       {
         "id": "messaging-3",
-        "prompt": "اگر پیام دوباره تحویل شود، چه ویژگی از ثبت دوباره نمره جلوگیری می‌کند؟",
+        "prompt": "اگر پیام دوباره تحویل شود، چه ویژگی از ارسال دوباره همان اعلان رزرو جلوگیری می‌کند؟",
         "options": [
           "Latency",
           "Compression",
@@ -275,7 +275,7 @@
         "prompt": "پیامی چند بار ناموفق است. پس از Retry محدود چه کنیم؟",
         "options": [
           "بی‌نهایت تکرار کنیم",
-          "نمره تصادفی بدهیم",
+          "رزرو تصادفی تأیید کنیم",
           "همه پیام‌ها را پاک کنیم",
           "به Dead Letter Queue بفرستیم"
         ],
@@ -289,7 +289,7 @@
     "title": "معماری سیستم",
     "en": "System Architecture",
     "description": "Reverse Proxy، Monolith، Worker، Metrics و Scaling.",
-    "scenario": "تعداد هنرجویان بیشتر شده و زمان انتظار تصحیح بالا رفته است.",
+    "scenario": "تعداد مشتریان پیش‌فروش بیشتر شده و زمان انتظار API بالا رفته است.",
     "questions": [
       {
         "id": "architecture-1",
@@ -346,7 +346,7 @@
     "title": "فرایند توسعه",
     "en": "Development Workflow",
     "description": "Git، Test، Build، Artifact و Deployment.",
-    "scenario": "یک اصلاح در سرویس نمره‌دهی باید بدون شکستن محیط عملی منتشر شود.",
+    "scenario": "اصلاحی در سرویس رزرو باید بدون شکستن محیط عملی منتشر شود.",
     "questions": [
       {
         "id": "workflow-1",
