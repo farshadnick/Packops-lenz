@@ -87,7 +87,7 @@ def bridge(action, payload):
         method="POST",
     )
     try:
-        with OPENER.open(req, timeout=4) as res:
+        with OPENER.open(req, timeout=15) as res:
             data = res.read(8193)
             if res.status != 200 or len(data) > 8192:
                 raise BridgeUnavailable()

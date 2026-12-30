@@ -35,6 +35,19 @@ h.headers={'Host':'evil.example.test','X-Forwarded-Host':'learn.example.test','X
 assert h.request_origin()==''
 ''').returncode==0
 checks.extend(['production secure host-only cookie','untrusted forwarded headers ignored'])
+# Slow WordPress is allowed adequate time, but no one-use exchange retries.
+assert run("""import auth_app as a
+from unittest.mock import patch
+with patch.object(a.OPENER, 'open', side_effect=TimeoutError) as opener:
+    try:
+        a.bridge('exchange', {})
+        raise AssertionError('Expected fail-closed error')
+    except a.BridgeUnavailable:
+        pass
+    assert opener.call_count == 1
+    assert opener.call_args.kwargs['timeout'] == 15
+""").returncode==0
+checks.append('WordPress timeout 15s; single attempt fail-closed')
 r=subprocess.run([sys.executable,'-B','course_app.py'],cwd=ROOT,env=env,capture_output=True,text=True,timeout=3)
 assert r.returncode!=0 and 'Protected deployment' in r.stderr
 checks.append("raw course server cannot be run as alternate public entrypoint")
