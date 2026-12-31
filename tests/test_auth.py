@@ -257,6 +257,6 @@ class AuthTests(unittest.TestCase):
         infra=next(x for x in course if x["id"]=="infra-essentials")
         self.assertEqual(len(infra["steps"]),11)
         self.assertIn("Server, Host",infra["steps"][0]["title"])
-        self.assertEqual(len(course),31)
-        self.assertEqual(sum(len(x["steps"]) for x in course),142)
+        self.assertEqual(len(course),41)
+        self.assertEqual(sum(len(x["steps"]) for x in course),190)
 if __name__=="__main__":unittest.main(verbosity=2)

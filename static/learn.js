@@ -122,6 +122,43 @@ function navTopics(l){
  return l.topicKeys||l.steps.map((_,i)=>'step:'+i)
 }
 function topicName(k,l){if(referenceTopics[k])return referenceTopics[k][0];if(k.startsWith('step:'))return (l||lessons[li]).steps[Number(k.split(':')[1])]?.title||k;return runtimeModels[k]?.lang||conceptModels[k]?.lang||productionModels[k]?.lang||k}
+
+// Rich, data-driven examples for API and database lessons. All samples are illustrative;
+// no commands are executed and no requests are sent to external APIs.
+function renderDeepDive(step,visible){
+ const host=$('lesson-deep-dive');host.replaceChildren();
+ host.hidden=!visible||!(step.example||step.compare||step.challenge||step.erd);
+ if(host.hidden)return;
+ const heading=(title)=>el('h2',title,'deep-heading');
+ if(step.erd){
+  const section=el('section','','deep-card');section.append(heading('مدل داده | Entity Relationship Diagram'));
+  const grid=el('div','','deep-erd');grid.dir='ltr';
+  step.erd.tables.forEach(t=>{
+   const table=el('table','','deep-entity');const caption=el('caption',t.name);table.append(caption);
+   const body=el('tbody');t.columns.forEach(([name,kind])=>{const tr=el('tr'),th=el('th',name);th.scope='row';tr.append(th,el('td',kind));body.append(tr)});table.append(body);grid.append(table)
+  });section.append(grid);
+  const links=el('ul','','deep-relations');links.dir='ltr';step.erd.relations.forEach(r=>links.append(el('li',r)));section.append(links);host.append(section)
+ }
+ if(step.example){
+  const section=el('section','','deep-card'),top=el('div','','deep-top');top.append(heading(step.example.label||'نمونه کد'));
+  const copy=el('button','کپی نمونه','secondary');copy.type='button';
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(step.example.code);copy.textContent='کپی شد'}catch{copy.textContent='متن نمونه را انتخاب و کپی کن'}};
+  top.append(copy);section.append(top);
+  const code=el('pre','','deep-code');code.dir='ltr';code.tabIndex=0;code.append(el('code',step.example.code));section.append(code);
+  if(step.example.output){section.append(el('h3','خروجی نمونه'));const out=el('pre',step.example.output,'deep-output');out.dir='ltr';out.tabIndex=0;section.append(out)}
+  section.append(el('p','نمونهٔ آموزشی است؛ هیچ دستور یا درخواست واقعی در این بخش اجرا نمی‌شود.','deep-note'));host.append(section)
+ }
+ if(step.compare){const section=el('section','','deep-card');section.append(heading('مقایسه و زمان انتخاب'));renderTable(section,step.compare.headers,step.compare.rows);host.append(section)}
+ if(step.challenge){
+  const q=step.challenge,section=el('section','','deep-card deep-quiz');section.append(heading('چالش | خودت انتخاب کن'),el('p',q.question,'deep-question'));
+  const choices=el('div','','deep-choices'),feedback=el('p','','deep-feedback');feedback.setAttribute('role','status');feedback.hidden=true;
+  q.options.forEach((option,i)=>{const button=el('button',option,'secondary deep-choice');button.type='button';button.setAttribute('aria-pressed','false');
+   button.onclick=()=>{choices.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed','false');b.classList.remove('correct','wrong')});button.setAttribute('aria-pressed','true');button.classList.add(i===q.answer?'correct':'wrong');feedback.hidden=false;feedback.textContent=(i===q.answer?'✓ درست: ':'دوباره بررسی کن: ')+q.explanation};
+   choices.append(button)});
+  section.append(choices,feedback);host.append(section)
+ }
+}
+
 function render(){
  const l=lessons[li],step=l.steps[si];if(!l||!step)return;
  mixedText($('chapter'),'CHAPTER '+chap[l.chapter][0]+' / '+l.chapter.toUpperCase());mixedText($('lesson-title'),l.title);$('english').textContent=l.en;$('completion').textContent=done.has(l.id)?'✓ کامل شده':'در حال یادگیری';
@@ -130,7 +167,7 @@ function render(){
  const metrics=$('metrics');metrics.replaceChildren();metrics.hidden=!step.metrics.length;step.metrics.forEach(x=>{const r=el('div','','metric-row');r.append(el('span',x[0]),el('strong',x[1]));metrics.append(r)});
  $('source-links').replaceChildren();(l.sourceRefs||[]).forEach(s=>{const a=el('a',s.title||('اسلاید '+fa(s.number)));a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';$('source-links').append(a)});
  $('prev').disabled=li===0&&si===0;$('next').textContent=si<l.steps.length-1?'مرحله بعد: '+l.steps[si+1].title+' ←':li<lessons.length-1?'تکمیل و درس بعد ←':'تکمیل دوره و تمرین ←';
- studioMount(l,si);if(!studioModel){animateSelectedArticle($('lesson-article'));if(l.id==='course-problem'&&si===1){stopFlow();$('scene-svg').replaceChildren();}else draw(step);mountLabs(l,si);if(!$('code-lab').hidden&&$('traffic-lab').hidden){$('interactive-labs').hidden=true;$('jump-lab').hidden=false;}websiteReference(l)}else{$('interactive-labs').hidden=true;$('website-reference').hidden=true;stopFlow();$('scene-svg').pauseAnimations();}courseProblemView(l);outline();history.replaceState(null,'','#'+l.id+'/step-'+(si+1)+(studioModel?'/topic-'+studioKey:''));
+ studioMount(l,si);if(!studioModel){animateSelectedArticle($('lesson-article'));if(l.id==='course-problem'&&si===1){stopFlow();$('scene-svg').replaceChildren();}else draw(step);mountLabs(l,si);if(!$('code-lab').hidden&&$('traffic-lab').hidden){$('interactive-labs').hidden=true;$('jump-lab').hidden=false;}websiteReference(l)}else{$('interactive-labs').hidden=true;$('website-reference').hidden=true;stopFlow();$('scene-svg').pauseAnimations();}courseProblemView(l);renderDeepDive(step,!studioModel);outline();history.replaceState(null,'','#'+l.id+'/step-'+(si+1)+(studioModel?'/topic-'+studioKey:''));
 }
 function go(l,s){showExplorer();li=Math.max(0,Math.min(l,lessons.length-1));si=Math.max(0,Math.min(s,lessons[li].steps.length-1));render();window.scrollTo(0,0)}
 function next(){const l=lessons[li];if(si<l.steps.length-1)return go(li,si+1);done.add(l.id);persist();if(li<lessons.length-1)go(li+1,0);else{render();location.href='/practice'}}

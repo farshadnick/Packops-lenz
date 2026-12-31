@@ -47,12 +47,28 @@ try:
         page.evaluate("location.hash='web-pitfalls/step-1/topic-cors'")
         page.wait_for_function("document.querySelector('#studio-model-heading').textContent.includes('CORS')")
         assert page.locator('#studio-scene .talk-node').count()>0
-        assert page.evaluate("lessons.length")==31
-        assert page.evaluate("lessons.reduce((a,l)=>a+l.steps.length,0)")==142
+        assert page.evaluate("lessons.length")==41
+        assert page.evaluate("lessons.reduce((a,l)=>a+l.steps.length,0)")==190
         for index,label in [(1,"CMS"),(2,"WordPress"),(3,"Headless CMS"),(4,"Custom Web Application")]:
             page.evaluate("(hash)=>location.hash=hash",f"cms-web/step-{index}")
             page.wait_for_function("(label)=>document.querySelector('#step-title').textContent.includes(label)",arg=label)
         assert page.evaluate("lessons.find(x=>x.id==='cms-web').steps.length")>=4
+        # New deep-dive routes use the same protected scene renderer.
+        page.evaluate("location.hash='db-university/step-1'")
+        page.wait_for_selector('#lesson-deep-dive .deep-entity',state='visible')
+        assert page.locator('#lesson-deep-dive .deep-entity').count()==3
+        page.evaluate("location.hash='api-rest-deep/step-3'")
+        page.wait_for_selector('#lesson-deep-dive .deep-quiz',state='visible')
+        page.locator('.deep-choice').nth(1).click()
+        assert 'درست' in page.locator('.deep-feedback').inner_text()
+        page.evaluate("location.hash='api-graphql/step-1'")
+        page.wait_for_selector('#lesson-deep-dive .deep-code',state='visible')
+        assert 'query Dashboard' in page.locator('.deep-code').inner_text()
+        for lesson_id in ['api-rpc-grpc','api-events-realtime','api-portfolio-lab','db-postgres-internals','db-mysql-postgres-compare','db-nosql-business','db-redis-keyvalue']:
+            page.evaluate("(id)=>location.hash=id+'/step-1'",lesson_id)
+            page.wait_for_function("(id)=>location.hash.startsWith('#'+id+'/step-1')",arg=lesson_id)
+            assert page.locator('#scene-svg .talk-node').count()>0
+
         for w,h in [(2048,1217),(1366,768),(390,844)]:
             page.set_viewport_size({"width":w,"height":h})
             page.evaluate("location.hash='course-problem/step-3'")
@@ -74,7 +90,7 @@ try:
         page.goto(ORIGIN+"/practice")
         page.wait_for_selector("#cards .card",timeout=12000)
         assert not errors,errors
-        print("PASS anonymous direct JS, nonmember 403, authenticated portal 6 courses, IRANYekanX font, mascot, visual code player, 31 lessons/142 steps, default car pre-sale 3 topics, Infra Essentials first & last topics, all four CMS article routes, practice API; zero JS errors and zero unauthorized asset failures.")
+        print("PASS anonymous direct JS, nonmember 403, authenticated portal 6 courses, IRANYekanX font, mascot, visual code player, 41 lessons/190 steps, default car pre-sale 3 topics, Infra Essentials first & last topics, all four CMS article routes, practice API; zero JS errors and zero unauthorized asset failures.")
         browser.close()
 finally:
     app.shutdown();wp.shutdown();app.server_close();wp.server_close()

@@ -1832,6 +1832,1100 @@
     ]
   },
   {
+    "id": "api-rest-deep",
+    "chapter": "web",
+    "title": "REST API | منابع، متدها و قرارداد HTTP",
+    "en": "REST resources and HTTP semantics",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 API چیست؟ | Contract",
+        "text": "در اپ پیش‌فروش خودرو، Frontend نباید مستقیم به دیتابیس وصل شود؛ API قرارداد ارتباط بین کلاینت و سرویس است. API فقط HTTP نیست؛ REST یک سبک معماری برای منابع، رابط یکنواخت، Cache و Stateless interaction است. JSON معمول است، اما الزام REST نیست.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Browser",
+            "Car catalog",
+            "blue"
+          ],
+          [
+            "packet",
+            "HTTP request",
+            "GET /cars",
+            "gold"
+          ],
+          [
+            "server",
+            "Reservation API",
+            "Validate & authorize",
+            "blue"
+          ],
+          [
+            "db",
+            "SQL DB",
+            "Source of truth",
+            "mint"
+          ]
+        ],
+        "caption": "Client → contract → service → database",
+        "metrics": []
+      },
+      {
+        "title": "02 درخواست و پاسخ | Request / Response",
+        "text": "URL منبع، Verb قصد عملیات، Headers اطلاعات قرارداد و Body داده را منتقل می‌کنند. GET برای خواندن؛ پاسخ 200 با JSON. Header Authorization برای احراز هویت و Content-Type برای نوع محتواست.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "GET /api/cars/42",
+            "blue"
+          ],
+          [
+            "packet",
+            "Headers",
+            "Accept: application/json",
+            "gold"
+          ],
+          [
+            "server",
+            "API",
+            "Read car",
+            "blue"
+          ],
+          [
+            "packet",
+            "200 OK",
+            "JSON representation",
+            "mint"
+          ]
+        ],
+        "caption": "نمونه ساختگی؛ درخواست به API واقعی ارسال نمی‌شود.",
+        "metrics": [],
+        "example": {
+          "label": "HTTP request and response",
+          "code": "GET /api/cars/42 HTTP/1.1\nAccept: application/json\n\nHTTP/1.1 200 OK\nContent-Type: application/json\n\n{\"id\":42,\"model\":\"Atlas\",\"available\":12}",
+          "output": ""
+        }
+      },
+      {
+        "title": "03 CRUD | HTTP Methods",
+        "text": "برای Portfolio یا رزرو، منبع را با URL معرفی می‌کنیم. POST معمولاً ایجاد؛ PUT جایگزینی کامل نمایش تعریف‌شده؛ PATCH تغییر جزئی؛ DELETE حذف منبع. GET نباید عملیات تغییردهنده انجام دهد. PUT و DELETE از نظر اثر هدف، idempotent هستند، نه اینکه status code هر بار الزاماً یکسان باشد.",
+        "layout": "grid",
+        "items": [
+          [
+            "packet",
+            "GET",
+            "Read",
+            "mint"
+          ],
+          [
+            "packet",
+            "POST",
+            "Create",
+            "gold"
+          ],
+          [
+            "packet",
+            "PUT / PATCH",
+            "Update",
+            "blue"
+          ],
+          [
+            "packet",
+            "DELETE",
+            "Remove",
+            "red"
+          ]
+        ],
+        "caption": "Method semantics → predictable contracts",
+        "metrics": [],
+        "compare": {
+          "headers": [
+            "Method",
+            "هدف",
+            "نمونه",
+            "Idempotent"
+          ],
+          "rows": [
+            [
+              "GET",
+              "خواندن",
+              "/api/projects",
+              "بله"
+            ],
+            [
+              "POST",
+              "ایجاد",
+              "/api/projects",
+              "معمولاً نه"
+            ],
+            [
+              "PUT",
+              "جایگزینی",
+              "/api/projects/12",
+              "بله"
+            ],
+            [
+              "PATCH",
+              "تغییر جزئی",
+              "/api/projects/12",
+              "تضمین ندارد"
+            ],
+            [
+              "DELETE",
+              "حذف",
+              "/api/projects/12",
+              "بله"
+            ]
+          ]
+        },
+        "challenge": {
+          "question": "اگر فقط عنوان یک پروژه تغییر کند، کدام متد طبیعی‌تر است؟",
+          "options": [
+            "GET",
+            "PATCH",
+            "DELETE"
+          ],
+          "answer": 1,
+          "explanation": "PATCH تغییر جزئی را بیان می‌کند؛ قرارداد تعیین می‌کند چه فیلدهایی پذیرفته می‌شوند."
+        }
+      },
+      {
+        "title": "04 رزرو خودرو | POST و Idempotency",
+        "text": "در رزرو ظرفیت محدود، اگر درخواست به دلیل Timeout دوباره ارسال شود نباید دو رزرو بسازد. کلاینت یک Idempotency-Key می‌فرستد؛ سرور کلید را در scope همان کاربر با قید یکتا و نتیجه عملیات ذخیره می‌کند. تکرار با payload متفاوت را رد کن. این الگو جایگزین تراکنش دیتابیس نیست.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Client",
+            "POST reservation",
+            "blue"
+          ],
+          [
+            "lock",
+            "Idempotency key",
+            "request-abc",
+            "gold"
+          ],
+          [
+            "db",
+            "Atomic transaction",
+            "Unique key + stock",
+            "mint"
+          ],
+          [
+            "packet",
+            "201 Created",
+            "Same reservation on retry",
+            "mint"
+          ]
+        ],
+        "caption": "Retry safely only under defined idempotency semantics",
+        "metrics": [],
+        "example": {
+          "label": "Create reservation",
+          "code": "POST /api/reservations\nAuthorization: Bearer <access-token>\nIdempotency-Key: reserve-abc\nContent-Type: application/json\n\n{\"car_id\":42}",
+          "output": "201 Created\nLocation: /api/reservations/501\n{\"id\":501,\"status\":\"confirmed\"}"
+        }
+      },
+      {
+        "title": "05 Status Codes | خطاهای درست",
+        "text": "HTTP status تصمیم کلاینت را روشن می‌کند: 400 ورودی بد، 401 احراز هویت لازم یا نامعتبر، 403 مجوز کافی نیست، 404 منبع پیدا نشد، 409 تضاد با وضعیت فعلی، 429 محدودیت درخواست، 5xx خطای سمت سرویس. در برخی APIها 404 برای پنهان‌کردن وجود منبع استفاده می‌شود.",
+        "layout": "grid",
+        "items": [
+          [
+            "packet",
+            "2xx",
+            "Success",
+            "mint"
+          ],
+          [
+            "packet",
+            "4xx",
+            "Client-side error",
+            "gold"
+          ],
+          [
+            "packet",
+            "5xx",
+            "Service-side error",
+            "red"
+          ]
+        ],
+        "caption": "Do not return 200 for every error",
+        "metrics": [],
+        "challenge": {
+          "question": "دانشجو لاگین کرده اما پروژه متعلق به کاربر دیگری است. پاسخ مناسب؟",
+          "options": [
+            "403 Forbidden",
+            "200 OK",
+            "500 Server Error"
+          ],
+          "answer": 0,
+          "explanation": "احراز هویت انجام شده، ولی مجوز دسترسی ندارد. قرارداد ممکن است برای پنهان‌کردن وجود پروژه 404 بدهد."
+        }
+      },
+      {
+        "title": "06 مستندسازی و تست | OpenAPI",
+        "text": "OpenAPI قرارداد endpoint، schema، پاسخ، روش امنیتی و مثال را مستند می‌کند. Swagger UI یا Postman ابزار تست و مشاهده است، نه امنیت. تست موفق و شکست را بنویس و token واقعی را در Git قرار نده.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "OpenAPI",
+            "Paths + schemas",
+            "gold"
+          ],
+          [
+            "browser",
+            "API client",
+            "Postman / curl",
+            "blue"
+          ],
+          [
+            "server",
+            "API",
+            "Contract validation",
+            "blue"
+          ],
+          [
+            "tile",
+            "Test result",
+            "Expected status",
+            "mint"
+          ]
+        ],
+        "caption": "Contract-first; test expected behavior",
+        "metrics": [],
+        "example": {
+          "label": "curl — public read",
+          "code": "curl -i https://portfolio.example/api/projects\n\n# authenticated write (placeholder only)\ncurl -i -X PUT https://portfolio.example/api/projects/12 \\\n  -H \"Authorization: Bearer <token>\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"My lab\",\"url\":\"https://example.org\"}'",
+          "output": ""
+        }
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "HTTP Semantics — RFC 9110",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9110"
+      },
+      {
+        "title": "REST — Fielding dissertation",
+        "url": "https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm"
+      },
+      {
+        "title": "OpenAPI Specification",
+        "url": "https://spec.openapis.org/oas/latest.html"
+      }
+    ]
+  },
+  {
+    "id": "api-graphql",
+    "chapter": "web",
+    "title": "GraphQL | انتخاب دقیق داده",
+    "en": "GraphQL schema, operations and resolvers",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 چرا GraphQL؟ | Dashboard",
+        "text": "داشبورد دانشجو نام، رزروها و مدل خودرو را با هم می‌خواهد. REST ممکن است چند درخواست یا یک endpoint تجمیعی داشته باشد. GraphQL اجازه می‌دهد کلاینت فیلدهای دقیق را از schema درخواست کند؛ یک درخواست شبکه الزاماً یک query دیتابیس نیست.",
+        "layout": "branch",
+        "items": [
+          [
+            "browser",
+            "Dashboard",
+            "Fields needed",
+            "blue"
+          ],
+          [
+            "server",
+            "GraphQL",
+            "Typed schema",
+            "gold"
+          ],
+          [
+            "db",
+            "Users",
+            "Resolver",
+            "blue"
+          ],
+          [
+            "db",
+            "Reservations",
+            "Resolver",
+            "mint"
+          ]
+        ],
+        "caption": "Client chooses fields; server resolves them",
+        "metrics": [],
+        "example": {
+          "label": "GraphQL query",
+          "code": "query Dashboard {\n  me {\n    name\n    reservations { id status car { model } }\n  }\n}",
+          "output": "{\"data\":{\"me\":{\"name\":\"Ali\",\"reservations\":[{\"id\":\"501\",\"status\":\"confirmed\",\"car\":{\"model\":\"Atlas\"}}]}}}"
+        }
+      },
+      {
+        "title": "02 Schema و Resolver",
+        "text": "Schema انواع و عملیات مجاز را تعریف می‌کند. Resolver هر فیلد می‌تواند داده را از دیتابیس یا سرویس دریافت کند. هر resolver باید مجوز را رعایت کند. با batching و DataLoader می‌توان مسئله N+1 را کنترل کرد.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "SDL schema",
+            "Type + fields",
+            "gold"
+          ],
+          [
+            "server",
+            "Resolver",
+            "Load data",
+            "blue"
+          ],
+          [
+            "lock",
+            "Authorization",
+            "Per record",
+            "blue"
+          ],
+          [
+            "db",
+            "Data sources",
+            "Batch reads",
+            "mint"
+          ]
+        ],
+        "caption": "GraphQL API ≠ database engine",
+        "metrics": [],
+        "example": {
+          "label": "Schema (SDL)",
+          "code": "type Query { me: User! }\ntype User { name: String!, reservations: [Reservation!]! }\ntype Reservation { id: ID!, status: String!, car: Car! }\ntype Car { model: String! }",
+          "output": ""
+        }
+      },
+      {
+        "title": "03 Query، Mutation و Subscription",
+        "text": "Query برای خواندن؛ Mutation برای تغییر. Subscription برای دریافت جریان رویداد است و معمولاً transport جدا مثل WebSocket یا SSE دارد. GraphQL لزوماً جایگزین REST نیست؛ برای داده‌های پیچیده کلاینت و چند گروه Frontend مفید است.",
+        "layout": "grid",
+        "items": [
+          [
+            "packet",
+            "Query",
+            "Read",
+            "blue"
+          ],
+          [
+            "packet",
+            "Mutation",
+            "Write",
+            "gold"
+          ],
+          [
+            "queue",
+            "Subscription",
+            "Updates",
+            "mint"
+          ]
+        ],
+        "caption": "Three operation types",
+        "metrics": [],
+        "example": {
+          "label": "Mutation example",
+          "code": "mutation {\n  reserve(carId: \"42\") {\n    id\n    status\n  }\n}",
+          "output": "{\"data\":{\"reserve\":{\"id\":\"501\",\"status\":\"confirmed\"}}}"
+        }
+      },
+      {
+        "title": "04 Trade-offs | Over-fetching و پیچیدگی",
+        "text": "در GraphQL فیلدهای لازم انتخاب می‌شوند، اما query عمیق و پرهزینه می‌تواند فشار ایجاد کند. محدودیت complexity/depth، authorization سطح object، batching و observability لازم است. HTTP caching عمومی REST ساده‌تر است؛ GraphQL هم caching دارد ولی راهبردش معمولاً متفاوت است.",
+        "layout": "split",
+        "items": [
+          [
+            "server",
+            "REST",
+            "Resource response",
+            "blue"
+          ],
+          [
+            "server",
+            "GraphQL",
+            "Selected fields",
+            "mint"
+          ]
+        ],
+        "caption": "Schema flexibility brings query governance",
+        "metrics": [],
+        "challenge": {
+          "question": "GraphQL چه چیزی را تضمین نمی‌کند؟",
+          "options": [
+            "انتخاب فیلد توسط Client",
+            "وجود Schema",
+            "اجرای یک Query دیتابیس به ازای هر درخواست"
+          ],
+          "answer": 2,
+          "explanation": "Resolverها ممکن است چندین query یا call اجرا کنند؛ batching و profiling لازم است."
+        }
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "GraphQL — Queries",
+        "url": "https://graphql.org/learn/queries/"
+      },
+      {
+        "title": "GraphQL — Mutations",
+        "url": "https://graphql.org/learn/mutations/"
+      }
+    ]
+  },
+  {
+    "id": "api-rpc-grpc",
+    "chapter": "web",
+    "title": "RPC · gRPC · SOAP | سرویس به سرویس",
+    "en": "Procedure-oriented and enterprise APIs",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 RPC چه تفاوتی با REST دارد؟",
+        "text": "REST روی منبع و عملیات استاندارد تمرکز دارد؛ RPC فراخوانی procedure یا method از راه دور است. به جای POST روی /reservations، می‌توان ReserveCar(request) را روی سرویس فراخوانی کرد. RPC می‌تواند روی HTTP/JSON هم پیاده شود (JSON-RPC).",
+        "layout": "split",
+        "items": [
+          [
+            "server",
+            "REST",
+            "POST /reservations",
+            "blue"
+          ],
+          [
+            "server",
+            "RPC",
+            "ReserveCar(request)",
+            "gold"
+          ]
+        ],
+        "caption": "Resource vs procedure",
+        "metrics": []
+      },
+      {
+        "title": "02 gRPC | قرارداد Protobuf",
+        "text": "gRPC یک چارچوب RPC است که معمولاً از HTTP/2 و Protocol Buffers بهره می‌برد. فایل proto سرویس، message و field number را مشخص می‌کند؛ code generation کلاینت و سرور را هم‌قرارداد نگه می‌دارد. مناسب ارتباط داخلی بین Inventory و Reservation است؛ برای Browser معمولاً gateway یا gRPC-Web مطرح می‌شود.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "reservation.proto",
+            "IDL",
+            "gold"
+          ],
+          [
+            "server",
+            "Client stub",
+            "Generated",
+            "blue"
+          ],
+          [
+            "packet",
+            "HTTP/2",
+            "Protobuf payload",
+            "blue"
+          ],
+          [
+            "server",
+            "Inventory service",
+            "Generated handler",
+            "mint"
+          ]
+        ],
+        "caption": "Typed service contract",
+        "metrics": [],
+        "example": {
+          "label": "reservation.proto",
+          "code": "syntax = \"proto3\";\nservice Inventory {\n  rpc CheckStock (StockRequest) returns (StockReply);\n}\nmessage StockRequest { int32 car_id = 1; }\nmessage StockReply { int32 remaining = 1; }",
+          "output": ""
+        }
+      },
+      {
+        "title": "03 Unary و Streaming",
+        "text": "Unary یعنی یک درخواست و یک پاسخ. Server streaming چند پاسخ؛ Client streaming چند درخواست؛ Bidirectional دو جریان مستقل. مثال: CheckStock از نوع unary و WatchInventory از نوع server-streaming است. Deadline، cancellation و backpressure را در طراحی قرار بده.",
+        "layout": "grid",
+        "items": [
+          [
+            "packet",
+            "Unary",
+            "1 → 1",
+            "blue"
+          ],
+          [
+            "queue",
+            "Server stream",
+            "1 → N",
+            "mint"
+          ],
+          [
+            "queue",
+            "Client stream",
+            "N → 1",
+            "gold"
+          ],
+          [
+            "queue",
+            "Bidirectional",
+            "N ↔ N",
+            "blue"
+          ]
+        ],
+        "caption": "Streaming does not replace durable messaging",
+        "metrics": [],
+        "example": {
+          "label": "Server streaming",
+          "code": "rpc WatchInventory(StockRequest) returns (stream StockReply);",
+          "output": "remaining: 12\nremaining: 11\nremaining: 10"
+        }
+      },
+      {
+        "title": "04 SOAP | سیستم‌های سازمانی",
+        "text": "SOAP پیام XML با Envelope، Header و Body دارد و در بسیاری از سیستم‌های Enterprise با WSDL و XSD قرارداد تعریف می‌شود. مثال: یک سرویس قدیمی بیمه یا بانکی که باید شناسه رزرو را اعتبارسنجی کند. SOAP به HTTP محدود نیست و صرف XML بودن الزاماً SOAP نیست.",
+        "layout": "flow",
+        "items": [
+          [
+            "server",
+            "Reservation service",
+            "Request",
+            "blue"
+          ],
+          [
+            "packet",
+            "SOAP Envelope",
+            "XML",
+            "gold"
+          ],
+          [
+            "server",
+            "Legacy partner",
+            "WSDL contract",
+            "blue"
+          ],
+          [
+            "packet",
+            "SOAP response",
+            "Result",
+            "mint"
+          ]
+        ],
+        "caption": "Legacy integration example",
+        "metrics": [],
+        "example": {
+          "label": "SOAP 1.2 message",
+          "code": "<env:Envelope xmlns:env=\"http://www.w3.org/2003/05/soap-envelope\"\n  xmlns:p=\"urn:car-reservations\">\n  <env:Body><p:CheckReference>\n    <p:id>501</p:id>\n  </p:CheckReference></env:Body>\n</env:Envelope>",
+          "output": ""
+        }
+      },
+      {
+        "title": "05 انتخاب API | Client و Performance",
+        "text": "gRPC اغلب برای ارتباط داخلی تایپ‌شده و streaming جذاب است؛ REST برای API عمومی و tooling مرورگر ساده است. SOAP برای قراردادهای موجود سازمانی. سرعت به اندازه payload، شبکه، encoding، concurrency و implementation بستگی دارد؛ بدون benchmark حکم قطعی نده.",
+        "layout": "grid",
+        "items": [
+          [
+            "browser",
+            "REST",
+            "Public & browser",
+            "blue"
+          ],
+          [
+            "server",
+            "gRPC",
+            "Internal service",
+            "mint"
+          ],
+          [
+            "server",
+            "SOAP",
+            "Legacy enterprise",
+            "gold"
+          ]
+        ],
+        "caption": "Choose by contract, consumers and operations",
+        "metrics": [],
+        "challenge": {
+          "question": "ارتباط داخلی دو سرویس Go و Java با قرارداد strongly typed و streaming دوطرفه؟",
+          "options": [
+            "SOAP",
+            "gRPC",
+            "فقط HTML"
+          ],
+          "answer": 1,
+          "explanation": "gRPC از قرارداد سرویس و bidirectional streaming پشتیبانی می‌کند؛ عملکرد را اندازه‌گیری کن."
+        }
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "gRPC — Core concepts",
+        "url": "https://grpc.io/docs/what-is-grpc/core-concepts/"
+      },
+      {
+        "title": "SOAP 1.2 — W3C",
+        "url": "https://www.w3.org/TR/soap12-part1/"
+      },
+      {
+        "title": "HTTP Semantics — RFC 9110",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9110"
+      }
+    ]
+  },
+  {
+    "id": "api-events-realtime",
+    "chapter": "web",
+    "title": "Webhook · SSE · WebSocket | رویداد و ارتباط زنده",
+    "en": "Push, streaming and the choice matrix",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 Webhook | پرداخت موفق",
+        "text": "در پیش‌فروش، سرویس پرداخت پس از موفقیت، رویداد را به endpoint ما POST می‌کند. Webhook یک الگوی notification است نه سبک معماری هم‌رده REST. امضای پیام و timestamp را بررسی کن؛ event_id را deduplicate کن. بعد از ذخیره پایدار سریع 2xx بده و پردازش سنگین را در worker انجام بده.",
+        "layout": "flow",
+        "items": [
+          [
+            "server",
+            "Payment provider",
+            "Payment succeeded",
+            "mint"
+          ],
+          [
+            "packet",
+            "Webhook POST",
+            "Signed event",
+            "gold"
+          ],
+          [
+            "lock",
+            "Verify + dedupe",
+            "event_id",
+            "blue"
+          ],
+          [
+            "queue",
+            "Worker",
+            "Update reservation",
+            "mint"
+          ]
+        ],
+        "caption": "Assume duplicate and out-of-order deliveries",
+        "metrics": [],
+        "example": {
+          "label": "Webhook payload (illustrative)",
+          "code": "POST /webhooks/payments\nX-Signature: <verified-signature>\nContent-Type: application/json\n\n{\"event_id\":\"evt_123\",\"type\":\"payment.succeeded\",\"reservation_id\":501}",
+          "output": "200 OK after durable acceptance"
+        }
+      },
+      {
+        "title": "02 Polling vs SSE",
+        "text": "برای اعلام ظرفیت خودرو، polling یعنی کلاینت هر چند ثانیه GET می‌زند. SSE یک اتصال HTTP با event stream یک‌طرفه از سرور به کلاینت است؛ برای داشبورد و status update مناسب است. reconnect، proxy buffering و heartbeat را بررسی کن.",
+        "layout": "split",
+        "items": [
+          [
+            "browser",
+            "Polling",
+            "Repeated GET",
+            "blue"
+          ],
+          [
+            "queue",
+            "SSE",
+            "Server → client",
+            "mint"
+          ]
+        ],
+        "caption": "Pull versus one-way push",
+        "metrics": [],
+        "example": {
+          "label": "SSE stream",
+          "code": "Content-Type: text/event-stream\n\nid: 50\nevent: capacity\ndata: {\"car_id\":42,\"remaining\":11}\n\n",
+          "output": "Browser receives update and renders remaining count."
+        }
+      },
+      {
+        "title": "03 WebSocket | دوطرفه",
+        "text": "WebSocket ارتباط طولانی و دوطرفه را فراهم می‌کند. مثال: Live chat یا پنل پشتیبانی. با SSE اشتباه نکن؛ WebSocket برای پیام دوطرفه مناسب‌تر است و نیاز به reconnect، heartbeat، کنترل authorization و scale دارد. برای ثبت سفارش قطعی همچنان API تراکنشی لازم است.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Support client",
+            "Send & receive",
+            "blue"
+          ],
+          [
+            "packet",
+            "WebSocket",
+            "Duplex",
+            "gold"
+          ],
+          [
+            "server",
+            "Chat service",
+            "Authorize sessions",
+            "blue"
+          ],
+          [
+            "db",
+            "Message history",
+            "Durable store",
+            "mint"
+          ]
+        ],
+        "caption": "Live transport is not durable storage",
+        "metrics": []
+      },
+      {
+        "title": "04 ماتریس انتخاب API",
+        "text": "همه این موارد یک دسته نیستند: REST سبک معماری، GraphQL زبان query و runtime، RPC الگوی فراخوانی، gRPC چارچوب RPC، SOAP پروتکل پیغام، Webhook الگوی اعلان، SSE و WebSocket transport ارتباط زنده‌اند. یک سامانه ممکن است همه را کنار هم داشته باشد.",
+        "layout": "grid",
+        "items": [
+          [
+            "packet",
+            "REST / GraphQL",
+            "Client request",
+            "blue"
+          ],
+          [
+            "server",
+            "gRPC / SOAP",
+            "Service call",
+            "blue"
+          ],
+          [
+            "queue",
+            "Webhook / SSE / WS",
+            "Event & realtime",
+            "mint"
+          ]
+        ],
+        "caption": "Compare needs, not buzzwords",
+        "metrics": [],
+        "compare": {
+          "headers": [
+            "روش",
+            "مدل",
+            "انتخاب مناسب",
+            "ملاحظه"
+          ],
+          "rows": [
+            [
+              "REST",
+              "منبع + HTTP",
+              "API عمومی / CRUD",
+              "قرارداد و HTTP cache"
+            ],
+            [
+              "GraphQL",
+              "Field selection",
+              "چند UI با داده متفاوت",
+              "Query complexity / N+1"
+            ],
+            [
+              "gRPC",
+              "Typed RPC",
+              "Microservices / streaming",
+              "Browser compatibility"
+            ],
+            [
+              "SOAP",
+              "XML message",
+              "Legacy enterprise",
+              "قرارداد و tooling"
+            ],
+            [
+              "Webhook",
+              "Event push",
+              "پرداخت / CI callbacks",
+              "Signature + dedupe"
+            ],
+            [
+              "SSE",
+              "Server → client",
+              "وضعیت لحظه‌ای",
+              "Reconnect / buffering"
+            ],
+            [
+              "WebSocket",
+              "Duplex",
+              "Chat / interactive UI",
+              "Connection lifecycle"
+            ]
+          ]
+        },
+        "challenge": {
+          "question": "درگاه پرداخت باید پس از پرداخت موفق به سامانه شما خبر دهد. انتخاب طبیعی؟",
+          "options": [
+            "Polling دائمی از مصرف‌کننده",
+            "Webhook امضاشده",
+            "GraphQL query"
+          ],
+          "answer": 1,
+          "explanation": "Webhook رویداد را ارسال می‌کند؛ بررسی امضا و تکراری نبودن و reconciliation لازم است."
+        }
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "Webhooks — GitHub Docs",
+        "url": "https://docs.github.com/en/webhooks"
+      },
+      {
+        "title": "Server-sent events — HTML Living Standard",
+        "url": "https://html.spec.whatwg.org/multipage/server-sent-events.html"
+      },
+      {
+        "title": "WebSocket — RFC 6455",
+        "url": "https://datatracker.ietf.org/doc/html/rfc6455"
+      },
+      {
+        "title": "HTTP Semantics — RFC 9110",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9110"
+      }
+    ]
+  },
+  {
+    "id": "api-portfolio-lab",
+    "chapter": "web",
+    "title": "پروژه عملی | Personal Portfolio API",
+    "en": "Build a personal portfolio with an authenticated API",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 صورت مسئله | Portfolio",
+        "text": "با کمک AI یک وب‌سایت شخصی بساز که اطلاعات عمومی رزومه را بخواند و صاحب سایت بتواند پروژه‌ها را مدیریت کند. یک Frontend، یک API و دیتابیس واقعی داشته باشد. خودت باید مسیر درخواست را توضیح بدهی؛ فقط کپی کد کافی نیست.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Public portfolio",
+            "Read profile",
+            "blue"
+          ],
+          [
+            "server",
+            "Backend API",
+            "Business rules",
+            "blue"
+          ],
+          [
+            "db",
+            "SQLite / Postgres",
+            "Users + projects",
+            "mint"
+          ]
+        ],
+        "caption": "Public reads, authenticated writes",
+        "metrics": []
+      },
+      {
+        "title": "02 مدل داده و قرارداد endpoint",
+        "text": "users دارای username یکتا و password_hash است؛ projects دارای owner_id به عنوان FK. GET عمومی، نوشتن فقط مالک احراز هویت شده. POST /api/auth/login ورود را انجام می‌دهد؛ POST/PUT/PATCH/DELETE پروژه فقط مجاز برای مالک است.",
+        "layout": "flow",
+        "items": [
+          [
+            "db",
+            "users",
+            "id PK",
+            "blue"
+          ],
+          [
+            "db",
+            "projects",
+            "owner_id FK",
+            "gold"
+          ],
+          [
+            "lock",
+            "Access control",
+            "Owner only",
+            "mint"
+          ]
+        ],
+        "caption": "Authentication proves identity; authorization controls changes",
+        "metrics": [],
+        "compare": {
+          "headers": [
+            "Endpoint",
+            "Method",
+            "Access"
+          ],
+          "rows": [
+            [
+              "/api/profile",
+              "GET",
+              "Public"
+            ],
+            [
+              "/api/projects",
+              "GET",
+              "Public"
+            ],
+            [
+              "/api/auth/login",
+              "POST",
+              "Credentials"
+            ],
+            [
+              "/api/projects",
+              "POST",
+              "Owner"
+            ],
+            [
+              "/api/projects/:id",
+              "PUT/PATCH",
+              "Owner"
+            ],
+            [
+              "/api/projects/:id",
+              "DELETE",
+              "Owner"
+            ]
+          ]
+        },
+        "erd": {
+          "tables": [
+            {
+              "name": "users",
+              "columns": [
+                [
+                  "id",
+                  "PK"
+                ],
+                [
+                  "username",
+                  "UNIQUE"
+                ],
+                [
+                  "password_hash",
+                  "NOT NULL"
+                ]
+              ]
+            },
+            {
+              "name": "projects",
+              "columns": [
+                [
+                  "id",
+                  "PK"
+                ],
+                [
+                  "owner_id",
+                  "FK users.id"
+                ],
+                [
+                  "title",
+                  "NOT NULL"
+                ],
+                [
+                  "url",
+                  "URL"
+                ]
+              ]
+            }
+          ],
+          "relations": [
+            "users.id 1 → N projects.owner_id"
+          ]
+        }
+      },
+      {
+        "title": "03 تست با curl و Postman",
+        "text": "دو سناریوی موفق و ناموفق را ثبت کن: بی‌هویت POST باید 401 باشد؛ توکن یا session معتبر اجازه ساخت پروژه را بدهد؛ PUT و PATCH کار متفاوتی انجام دهند؛ DELETE پروژهٔ دیگر را رد کند. برای login از HTTPS، hash استاندارد Argon2id/bcrypt و rate limiting استفاده کن. رمز واقعی یا توکن را در README و Git قرار نده.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "curl / Postman",
+            "Send request",
+            "blue"
+          ],
+          [
+            "lock",
+            "Login",
+            "Session / Token",
+            "gold"
+          ],
+          [
+            "server",
+            "API",
+            "Validate owner",
+            "blue"
+          ],
+          [
+            "packet",
+            "201 / 401 / 403",
+            "Check actual response",
+            "mint"
+          ]
+        ],
+        "caption": "Test positive and negative paths; sample placeholders",
+        "metrics": [],
+        "example": {
+          "label": "Local development only",
+          "code": "curl -i http://localhost:8000/api/projects\n\ncurl -i -X POST http://localhost:8000/api/projects \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"My first project\"}'\n\n# expected: 401 when no authentication is present",
+          "output": "401 Unauthorized"
+        }
+      },
+      {
+        "title": "04 تعریف Done | تحویل دانشجو",
+        "text": "ریپو، README، دیاگرام معماری، فایل env.example بدون secret، داده نمونه، تست curl یا collection Postman، توضیح مسیر request، و در صورت آمادگی Docker Compose تحویل بده. در کلاس یک پروژه بساز، ویرایش و حذف کن و یک درخواست بدون login را رد کن. توضیح بده وضعیت چگونه بعد از restart باقی می‌ماند.",
+        "layout": "grid",
+        "items": [
+          [
+            "code",
+            "Git repository",
+            "Source + README",
+            "blue"
+          ],
+          [
+            "packet",
+            "API collection",
+            "Positive + negative",
+            "gold"
+          ],
+          [
+            "db",
+            "Persistence",
+            "Restart test",
+            "mint"
+          ],
+          [
+            "app",
+            "Demo",
+            "Explain each layer",
+            "blue"
+          ]
+        ],
+        "caption": "Rubric: correct CRUD, security, persistence, explanation",
+        "metrics": [],
+        "challenge": {
+          "question": "کدام مورد باید در Git باشد؟",
+          "options": [
+            "رمز واقعی ادمین",
+            "توکن production",
+            "env.example با placeholder"
+          ],
+          "answer": 2,
+          "explanation": "فایل نمونه با نام متغیرها و placeholder مجاز است؛ secret واقعی خارج از Git نگهداری می‌شود."
+        }
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "HTTP Semantics — RFC 9110",
+        "url": "https://datatracker.ietf.org/doc/html/rfc9110"
+      },
+      {
+        "title": "OpenAPI Specification",
+        "url": "https://spec.openapis.org/oas/latest.html"
+      }
+    ]
+  },
+  {
     "id": "identity",
     "chapter": "web",
     "title": "هویت، مجوز و Session",
@@ -2459,6 +3553,1181 @@
       {
         "number": 64,
         "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.packops_deep_10"
+      }
+    ]
+  },
+  {
+    "id": "db-university",
+    "chapter": "database",
+    "title": "مدل رابطه‌ای MySQL | University Database",
+    "en": "University ER Model & MySQL",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 مسئله دانشگاه | Business model",
+        "text": "دانشگاه می‌خواهد دانشجویان، درس‌ها و انتخاب واحدها را ثبت کند. یک دانشجو چند درس انتخاب می‌کند و هر درس چند دانشجو دارد؛ بنابراین رابطه Students ↔ Courses چندبه‌چند است. ثبت‌نام در یک جدول ارتباطی مستقل می‌آید، نه یک ستون با لیست شناسه‌های درس. هدف: داده قابل پرس‌وجو، جلوگیری از رکورد نامعتبر و گزارش دقیق.",
+        "layout": "flow",
+        "items": [
+          [
+            "db",
+            "Students",
+            "PK student_id",
+            "blue"
+          ],
+          [
+            "db",
+            "Enrollments",
+            "FK student_id / course_id",
+            "gold"
+          ],
+          [
+            "db",
+            "Courses",
+            "PK course_id",
+            "mint"
+          ]
+        ],
+        "caption": "Many-to-many through junction table · students 1:N enrollments N:1 courses",
+        "metrics": [],
+        "erd": {
+          "tables": [
+            {
+              "name": "students",
+              "columns": [
+                [
+                  "id",
+                  "PK · INT"
+                ],
+                [
+                  "name",
+                  "VARCHAR(100)"
+                ]
+              ]
+            },
+            {
+              "name": "enrollments",
+              "columns": [
+                [
+                  "student_id",
+                  "PK · FK → students.id"
+                ],
+                [
+                  "course_id",
+                  "PK · FK → courses.id"
+                ],
+                [
+                  "enrolled_at",
+                  "TIMESTAMP"
+                ]
+              ]
+            },
+            {
+              "name": "courses",
+              "columns": [
+                [
+                  "id",
+                  "PK · INT"
+                ],
+                [
+                  "title",
+                  "VARCHAR(100)"
+                ],
+                [
+                  "seats",
+                  "INT · CHECK >= 0"
+                ]
+              ]
+            }
+          ],
+          "relations": [
+            "students.id 1 → N enrollments.student_id",
+            "courses.id 1 → N enrollments.course_id"
+          ]
+        }
+      },
+      {
+        "title": "02 کلیدها و قیود | Primary & Foreign Keys",
+        "text": "نمونه: students(id PRIMARY KEY, name)، courses(id PRIMARY KEY, title)، enrollments(student_id, course_id, enrolled_at). در enrollments کلید اصلی مرکب (student_id, course_id) از ثبت دوباره همان درس جلوگیری می‌کند. دو FOREIGN KEY به students(id) و courses(id) از شناسه‌های یتیم جلوگیری می‌کنند. اگر انتخاب واحد در ترم‌های مختلف مجاز است، term_id هم بخشی از مدل/کلید می‌شود.",
+        "layout": "grid",
+        "items": [
+          [
+            "db",
+            "students",
+            "1 · Nika | 2 · Amir",
+            "blue"
+          ],
+          [
+            "db",
+            "courses",
+            "10 · Linux | 20 · DB",
+            "mint"
+          ],
+          [
+            "db",
+            "enrollments",
+            "(1,10) · (1,20) · (2,10)",
+            "gold"
+          ],
+          [
+            "lock",
+            "Constraints",
+            "PK · FK · UNIQUE",
+            "slate"
+          ]
+        ],
+        "caption": "PRIMARY KEY(student_id, course_id) · FOREIGN KEY → referenced record",
+        "metrics": [],
+        "example": {
+          "label": "MySQL 8.x · schema",
+          "code": "CREATE TABLE students (\n  id INT PRIMARY KEY,\n  name VARCHAR(100) NOT NULL\n);\nCREATE TABLE courses (\n  id INT PRIMARY KEY,\n  title VARCHAR(100) NOT NULL,\n  seats INT NOT NULL CHECK (seats >= 0)\n);\nCREATE TABLE enrollments (\n  student_id INT NOT NULL,\n  course_id INT NOT NULL,\n  enrolled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n  PRIMARY KEY (student_id, course_id),\n  FOREIGN KEY (student_id) REFERENCES students(id),\n  FOREIGN KEY (course_id) REFERENCES courses(id)\n);\nINSERT INTO students VALUES (1,'Nika'),(2,'Amir');\nINSERT INTO courses VALUES (10,'Linux',98),(20,'DB',99);\nINSERT INTO enrollments(student_id,course_id)\nVALUES (1,10),(1,20),(2,10);",
+          "output": "3 students/course relationships · duplicate (1,10) rejected by composite PK"
+        }
+      },
+      {
+        "title": "03 JOIN و گزارش | Query",
+        "text": "گزارش «نیکا چه درس‌هایی دارد؟» در SQL با JOIN ساخته می‌شود: SELECT s.name, c.title FROM enrollments e JOIN students s ON s.id=e.student_id JOIN courses c ON c.id=e.course_id WHERE s.id=1; خروجی Nika/Linux و Nika/DB. با Index مناسب روی مسیرهای پرتکرار و EXPLAIN، مسیر دسترسی را بررسی می‌کنیم؛ Index رایگان نیست و هزینه نوشتن دارد.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "SELECT / JOIN",
+            "WHERE student_id = 1",
+            "blue"
+          ],
+          [
+            "db",
+            "enrollments",
+            "(1,10), (1,20)",
+            "gold"
+          ],
+          [
+            "db",
+            "courses",
+            "Linux · DB",
+            "mint"
+          ],
+          [
+            "tile",
+            "Result",
+            "Nika / Linux · DB",
+            "blue"
+          ]
+        ],
+        "caption": "JOIN connects records via matching keys",
+        "metrics": [],
+        "example": {
+          "label": "Query: Nika’s courses",
+          "code": "SELECT s.name, c.title\nFROM enrollments e\nJOIN students s ON s.id = e.student_id\nJOIN courses c ON c.id = e.course_id\nWHERE s.id = 1\nORDER BY c.id;",
+          "output": "name | title\nNika | Linux\nNika | DB"
+        }
+      },
+      {
+        "title": "04 تراکنش و ظرفیت درس | Atomic Enrollment",
+        "text": "برای درس با ظرفیت محدود، یک تراکنش کوتاه لازم است: UPDATE courses SET seats=seats-1 WHERE id=10 AND seats>0; فقط اگر یک ردیف تغییر کرد، INSERT INTO enrollments(student_id,course_id) VALUES(1,10); و COMMIT. در شکست INSERT یا ظرفیت صفر، ROLLBACK. کنترل وضعیت در Backend و در همان تراکنش؛ SELECT قبلی به تنهایی جلوی race را نمی‌گیرد.",
+        "layout": "flow",
+        "items": [
+          [
+            "tile",
+            "BEGIN",
+            "Transaction",
+            "blue"
+          ],
+          [
+            "db",
+            "UPDATE seats",
+            "Atomic condition",
+            "gold"
+          ],
+          [
+            "db",
+            "INSERT enrollment",
+            "Unique/FK checks",
+            "mint"
+          ],
+          [
+            "lock",
+            "COMMIT / ROLLBACK",
+            "All or nothing",
+            "blue"
+          ]
+        ],
+        "caption": "Same pattern in car pre-sale: reserve stock and create reservation atomically",
+        "metrics": [],
+        "example": {
+          "label": "Transaction sketch · branch must be controlled by app",
+          "code": "START TRANSACTION;\nUPDATE courses SET seats=seats-1\nWHERE id=10 AND seats>0;\n-- App checks affected rows = 1 before continuing:\nINSERT INTO enrollments(student_id,course_id)\nVALUES (3,10);\n-- If every command succeeds: COMMIT;\n-- On any error or zero affected rows: ROLLBACK;",
+          "output": "Illustrative: with an existing student 3, stock 98 → 97 and one enrollment; otherwise rollback. Never commit on error."
+        }
+      },
+      {
+        "title": "05 انتخاب کسب‌وکار | When MySQL fits",
+        "text": "MySQL/InnoDB انتخاب مناسب برای سامانه‌های تراکنشی با جداول و روابط مشخص، فروشگاه، دانشگاه و CMS است. PostgreSQL هم می‌تواند همان مدل را اجرا کند. برای انتخاب، query pattern، تیم، replication/backup، ابزارها و نیاز به extensibility را با workload واقعی مقایسه کن، نه یک برنده همیشگی.",
+        "layout": "grid",
+        "items": [
+          [
+            "db",
+            "University",
+            "Relations / joins",
+            "blue"
+          ],
+          [
+            "db",
+            "Car pre-sale",
+            "Transactions / constraints",
+            "mint"
+          ],
+          [
+            "server",
+            "CMS",
+            "Common ecosystem",
+            "gold"
+          ],
+          [
+            "tile",
+            "Decision",
+            "Measure workload",
+            "slate"
+          ]
+        ],
+        "caption": "Relational model is a business decision, not a popularity contest",
+        "metrics": [],
+        "challenge": {
+          "question": "کدام طراحی ثبت‌نام تکراری همان دانشجو در همان درس را در دیتابیس رد می‌کند؟",
+          "options": [
+            "ذخیره نام درس‌ها در یک متن",
+            "کلید اصلی مرکب (student_id, course_id)",
+            "کش نتیجه JOIN",
+            "حذف Foreign Key"
+          ],
+          "answer": 1,
+          "explanation": "کلید مرکب، تکرار همان جفت را مستقیماً در DB منع می‌کند؛ Foreign Key تضمین می‌کند مرجع وجود دارد."
+        }
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "MySQL foreign key constraints",
+        "url": "https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html"
+      },
+      {
+        "title": "InnoDB transaction model",
+        "url": "https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-model.html"
+      },
+      {
+        "title": "MySQL EXPLAIN",
+        "url": "https://dev.mysql.com/doc/refman/8.4/en/explain.html"
+      }
+    ]
+  },
+  {
+    "id": "db-postgres-internals",
+    "chapter": "database",
+    "title": "PostgreSQL در عمل | MVCC, UPDATE & VACUUM",
+    "en": "PostgreSQL MVCC & maintenance",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 PostgreSQL چه زمانی؟ | Business fit",
+        "text": "PostgreSQL یک پایگاه داده رابطه‌ای با SQL، ACID، constraints، join، JSONB و extensibility است. در پیش‌فروش خودرو از transaction برای ظرفیت معتبر و ثبت رزرو استفاده می‌کنیم. گزارش‌های پیچیده دانشگاه و مدل‌های رابطه‌ای هم مناسبند. انتخاب بین PostgreSQL و MySQL را از نیازهای واقعی و عملیات شروع کن.",
+        "layout": "grid",
+        "items": [
+          [
+            "db",
+            "PostgreSQL",
+            "Transactions / joins",
+            "blue"
+          ],
+          [
+            "tile",
+            "Constraints",
+            "PK · FK · CHECK",
+            "mint"
+          ],
+          [
+            "code",
+            "JSONB",
+            "Semi-structured fields",
+            "gold"
+          ],
+          [
+            "server",
+            "Backup / replica",
+            "Operational plan",
+            "slate"
+          ]
+        ],
+        "caption": "Correctness first, then optimize for observed access patterns",
+        "metrics": []
+      },
+      {
+        "title": "02 Snapshot و MVCC",
+        "text": "MVCC اجازه می‌دهد تراکنش‌ها بر اساس قواعد isolation نسخه قابل مشاهده خود را ببینند. مثال PostgreSQL: در session A دستور BEGIN ISOLATION LEVEL REPEATABLE READ و SELECT status FROM reservations WHERE id=1 انجام می‌شود (pending). B مقدار را به confirmed تغییر می‌دهد و COMMIT می‌کند. A هنوز snapshot قبلی را می‌بیند؛ تراکنش جدید مقدار confirmed را. READ COMMITTED snapshot جدید برای هر statement دارد.",
+        "layout": "split",
+        "items": [
+          [
+            "browser",
+            "Session A",
+            "Repeatable Read · pending",
+            "blue"
+          ],
+          [
+            "db",
+            "Row versions",
+            "v1 pending | v2 confirmed",
+            "gold"
+          ],
+          [
+            "browser",
+            "Session B",
+            "UPDATE + COMMIT",
+            "mint"
+          ]
+        ],
+        "caption": "Visibility follows snapshot and isolation, not wall clock alone",
+        "metrics": [],
+        "example": {
+          "label": "Two sessions · PostgreSQL",
+          "code": "-- Setup (session B):\nCREATE TABLE reservations (id INT PRIMARY KEY, status TEXT);\nINSERT INTO reservations VALUES (1,'pending');\n-- A:\nBEGIN ISOLATION LEVEL REPEATABLE READ;\nSELECT status FROM reservations WHERE id=1;\n-- B:\nUPDATE reservations SET status='confirmed' WHERE id=1;\n-- B is autocommit (or explicit COMMIT).\n-- A:\nSELECT status FROM reservations WHERE id=1;\nCOMMIT;\nSELECT status FROM reservations WHERE id=1;",
+          "output": "A first SELECT: pending\nA same snapshot: pending\nA after COMMIT: confirmed"
+        }
+      },
+      {
+        "title": "03 UPDATE در Heap | Tuple versions",
+        "text": "UPDATE reservations SET status='confirmed' WHERE id=1; PostgreSQL معمولاً tuple نسخه تازه می‌سازد و tuple قدیمی تا وقتی snapshot لازم دارد قابل دسته‌بندی به‌عنوان obsolete قابل حذف نیست. در Heap، tuple v1 و v2 از راه visibility انتخاب می‌شوند. HOT زمانی ممکن است که ستون‌های referenced by indexes (به جز برخی summarizing indexes) تغییر نکنند و صفحه فضای کافی داشته باشد؛ هزینه index updates کمتر می‌شود، ولی باز هم نسخه‌های row وجود دارند.",
+        "layout": "flow",
+        "items": [
+          [
+            "db",
+            "Heap page",
+            "v1 · pending",
+            "blue"
+          ],
+          [
+            "code",
+            "UPDATE",
+            "status = confirmed",
+            "gold"
+          ],
+          [
+            "db",
+            "Heap page",
+            "v1 + v2 · confirmed",
+            "mint"
+          ],
+          [
+            "tile",
+            "Visibility",
+            "Old snapshot / new snapshot",
+            "slate"
+          ]
+        ],
+        "caption": "Illustrative tuple lifecycle · HOT only if eligible",
+        "metrics": []
+      },
+      {
+        "title": "04 VACUUM و Autovacuum",
+        "text": "پس از پایان snapshotهای نیازمند نسخه قدیمی، VACUUM فضای مربوط را برای استفاده دوباره آماده می‌کند؛ VACUUM معمولی اغلب اندازه فایل را به سیستم‌عامل پس نمی‌دهد. VACUUM FULL بازنویسی فشرده جدول و قفل سنگین دارد و کار روزانه نیست. Autovacuum باید متناسب با نرخ write، dead tuples، freeze و رفتار workload تنظیم شود. تراکنش‌های طولانی مانع حذف نسخه‌های مورد نیازشان می‌شوند.",
+        "layout": "flow",
+        "items": [
+          [
+            "db",
+            "Old tuple",
+            "No snapshot needs it",
+            "red"
+          ],
+          [
+            "chip",
+            "VACUUM",
+            "Mark reusable space",
+            "gold"
+          ],
+          [
+            "db",
+            "Heap page",
+            "Free space reused",
+            "mint"
+          ],
+          [
+            "server",
+            "Autovacuum",
+            "Background maintenance",
+            "blue"
+          ]
+        ],
+        "caption": "Reclaim reusable internal space; ordinary VACUUM is not full disk compaction",
+        "metrics": [],
+        "challenge": {
+          "question": "چرا autovacuum ممکن است بخشی از نسخه‌های قدیمی را هنوز پاک نکند؟",
+          "options": [
+            "Snapshot بلندمدت هنوز نسخه را لازم دارد",
+            "VACUUM هیچ‌وقت کار نمی‌کند",
+            "Index فقط در MySQL وجود دارد",
+            "Redis خاموش است"
+          ],
+          "answer": 0,
+          "explanation": "نسخه‌ای که یک تراکنش فعال ممکن است نیاز داشته باشد، هنوز قابل حذف نیست."
+        }
+      },
+      {
+        "title": "05 مشاهده‌پذیری و آزمایش محلی",
+        "text": "برای تشخیص bloat و فشار UPDATE این query را روی نمونه محلی اجرا کن: SELECT relname,n_live_tup,n_dead_tup,last_autovacuum,n_tup_hot_upd FROM pg_stat_user_tables; اعداد تخمینی/آماری‌اند. pg_stat_activity برای تراکنش‌های طولانی، EXPLAIN (ANALYZE, BUFFERS) فقط روی query کنترل‌شده، اندازه جدول و latency را کنار هم ببین. آزمایش محلی: A snapshot را نگه دارد، B یک UPDATE انجام دهد؛ A COMMIT و سپس VACUUM خارج از transaction block.",
+        "layout": "grid",
+        "items": [
+          [
+            "tile",
+            "n_dead_tup",
+            "Estimated obsolete tuples",
+            "gold"
+          ],
+          [
+            "tile",
+            "last_autovacuum",
+            "Maintenance history",
+            "mint"
+          ],
+          [
+            "tile",
+            "n_tup_hot_upd",
+            "HOT update count",
+            "blue"
+          ],
+          [
+            "tile",
+            "pg_stat_activity",
+            "Long transactions",
+            "slate"
+          ]
+        ],
+        "caption": "Measure dead tuples, query cost and long-lived snapshots together",
+        "metrics": [],
+        "example": {
+          "label": "PostgreSQL statistics · read-only",
+          "code": "SELECT relname, n_live_tup, n_dead_tup,\n       last_autovacuum, n_tup_hot_upd\nFROM pg_stat_user_tables\nWHERE relname='reservations';",
+          "output": "Values are estimates / counters, depend on test run; inspect before/after maintenance."
+        }
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "PostgreSQL MVCC",
+        "url": "https://www.postgresql.org/docs/current/mvcc.html"
+      },
+      {
+        "title": "Transaction isolation",
+        "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+      },
+      {
+        "title": "Routine vacuuming",
+        "url": "https://www.postgresql.org/docs/current/routine-vacuuming.html"
+      },
+      {
+        "title": "Heap-only tuples",
+        "url": "https://www.postgresql.org/docs/current/storage-hot.html"
+      },
+      {
+        "title": "Statistics views",
+        "url": "https://www.postgresql.org/docs/current/monitoring-stats.html"
+      }
+    ]
+  },
+  {
+    "id": "db-mysql-postgres-compare",
+    "chapter": "database",
+    "title": "MySQL InnoDB در برابر PostgreSQL | Storage & Workload",
+    "en": "MySQL InnoDB and PostgreSQL trade-offs",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 مدل ذخیره‌سازی | Clustered vs Heap",
+        "text": "InnoDB جدول را با clustered index (معمولاً Primary Key) سازمان می‌دهد؛ رکوردها با کلید اصلی در ساختار B-tree هستند و secondary index کلید اصلی را برای یافتن رکورد به کار می‌برد. PostgreSQL معمولاً heap با index جدا دارد؛ update نسخه tuple جدید ایجاد می‌کند. این تفاوت به معنی سریع‌تر بودن همیشگی یکی نیست.",
+        "layout": "split",
+        "items": [
+          [
+            "db",
+            "InnoDB",
+            "Clustered PK · record",
+            "blue"
+          ],
+          [
+            "db",
+            "PostgreSQL",
+            "Heap + separate index",
+            "mint"
+          ]
+        ],
+        "caption": "Choose with realistic read/write, index and locality patterns",
+        "metrics": []
+      },
+      {
+        "title": "02 InnoDB UPDATE و Undo",
+        "text": "در MySQL/InnoDB، UPDATE رکورد clustered را به‌روز می‌کند و برای rollback/consistent read تاریخچه در undo log نگه می‌دارد. در snapshot قدیمی، InnoDB از undo برای بازسازی نسخه پیشین استفاده می‌کند. اگر ستون indexed تغییر کند، secondary index نیز نیازمند نگهداری است.",
+        "layout": "flow",
+        "items": [
+          [
+            "db",
+            "Clustered record",
+            "pending",
+            "blue"
+          ],
+          [
+            "code",
+            "UPDATE",
+            "status = confirmed",
+            "gold"
+          ],
+          [
+            "db",
+            "Current record",
+            "confirmed",
+            "mint"
+          ],
+          [
+            "db",
+            "Undo history",
+            "old version for snapshots",
+            "slate"
+          ]
+        ],
+        "caption": "InnoDB current row plus undo vs PostgreSQL heap versions",
+        "metrics": [],
+        "example": {
+          "label": "MySQL read-only diagnosis",
+          "code": "SHOW ENGINE INNODB STATUS;\n-- Look in TRANSACTIONS for History list length.\n-- Inspect open transactions / long snapshots:\nSELECT trx_id, trx_started, trx_state\nFROM information_schema.innodb_trx;",
+          "output": "History list length and open transactions depend on activity. Observe trends, not a universal threshold."
+        }
+      },
+      {
+        "title": "03 Purge در برابر VACUUM",
+        "text": "پس از این‌که هیچ snapshot لازم به history قدیمی نداشته باشد، Purge در InnoDB undo/delete-marked records بلااستفاده را پاکسازی می‌کند. PostgreSQL VACUUM tupleهای مرده را برای reuse آماده می‌کند. تراکنش طولانی هر دو موتور را تحت فشار گذاشته و history یا dead tuples افزایش می‌یابد.",
+        "layout": "split",
+        "items": [
+          [
+            "db",
+            "InnoDB undo",
+            "Purge lag / history list",
+            "gold"
+          ],
+          [
+            "db",
+            "PostgreSQL heap",
+            "Autovacuum / dead tuples",
+            "mint"
+          ]
+        ],
+        "caption": "Both depend on snapshot lifetime; neither magically removes active history",
+        "metrics": []
+      },
+      {
+        "title": "04 جدول تصمیم عملی | Trade-offs",
+        "text": "هر دو موتور ACID و MVCC و index و replication/backup دارند. MySQL: اکوسیستم CMS/OLTP، clustered PK، undo/purge. PostgreSQL: query SQL پیچیده، JSONB/extensibility، heap/MVCC and vacuum. برای write-heavy، benchmark داده و index واقعی، concurrency، latency p95، CPU/IO، WAL/redo، replica lag و recovery. نسخه، تنظیمات، سخت‌افزار و isolation را یکسان/مستند کن.",
+        "layout": "grid",
+        "items": [
+          [
+            "tile",
+            "Read / join",
+            "EXPLAIN + p95",
+            "blue"
+          ],
+          [
+            "tile",
+            "Write / update",
+            "Undo or dead tuples",
+            "gold"
+          ],
+          [
+            "tile",
+            "Operations",
+            "Backup / restore / lag",
+            "mint"
+          ],
+          [
+            "tile",
+            "Team / ecosystem",
+            "Migration and skills",
+            "slate"
+          ]
+        ],
+        "caption": "No universal winner · benchmark production-like workload",
+        "metrics": [],
+        "compare": {
+          "headers": [
+            "موضوع",
+            "MySQL / InnoDB",
+            "PostgreSQL"
+          ],
+          "rows": [
+            [
+              "ذخیره جدول",
+              "Clustered primary key",
+              "Heap + indexes"
+            ],
+            [
+              "تاریخچه UPDATE",
+              "Undo log",
+              "Heap tuple versions"
+            ],
+            [
+              "پاکسازی",
+              "Purge",
+              "VACUUM / autovacuum"
+            ],
+            [
+              "مشاهده فشار",
+              "History list length / InnoDB status",
+              "n_dead_tup / pg_stat_activity"
+            ],
+            [
+              "انتخاب",
+              "Benchmark OLTP / CMS / tooling",
+              "Benchmark SQL / extensions / operations"
+            ]
+          ]
+        }
+      },
+      {
+        "title": "05 ظرفیت محدود خودرو | Same invariant",
+        "text": "برای هر دو موتور شرط stock>0 و UPDATE اتمیک در تراکنش همراه INSERT رزرو و unique idempotency_key استفاده کن. دو مشتری برای آخرین خودرو: فقط یک UPDATE موفق؛ درخواست دیگر sold out. صحت تراکنش را با race محلی، rollback و retry محدود آزمایش کن. با خواندن ظرفیت از cache تصمیم فروش نهایی نگیر.",
+        "layout": "branch",
+        "items": [
+          [
+            "db",
+            "Stock = 1",
+            "Authoritative DB",
+            "gold"
+          ],
+          [
+            "tile",
+            "Customer A",
+            "UPDATE succeeds · commit",
+            "mint"
+          ],
+          [
+            "tile",
+            "Customer B",
+            "0 rows changed · reject",
+            "red"
+          ]
+        ],
+        "caption": "Same business invariant · validate correctness before comparing speed",
+        "metrics": [],
+        "challenge": {
+          "question": "برای آخرین ظرفیت خودرو کدام اقدام جلوی oversell را می‌گیرد؟",
+          "options": [
+            "خواندن Redis و ثبت بدون شرط",
+            "دو SELECT مستقل",
+            "UPDATE شرطی در تراکنش و بررسی affected rows",
+            "افزایش TTL"
+          ],
+          "answer": 2,
+          "explanation": "UPDATE شرطی با ثبت رزرو در یک تراکنش، تضمین ظرفیت کسب‌وکار را در DB پیاده می‌کند."
+        }
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "MySQL InnoDB multi-versioning",
+        "url": "https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html"
+      },
+      {
+        "title": "Clustered and secondary indexes",
+        "url": "https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html"
+      },
+      {
+        "title": "InnoDB purge",
+        "url": "https://dev.mysql.com/doc/refman/8.4/en/innodb-purge-configuration.html"
+      },
+      {
+        "title": "PostgreSQL routine vacuuming",
+        "url": "https://www.postgresql.org/docs/current/routine-vacuuming.html"
+      }
+    ]
+  },
+  {
+    "id": "db-nosql-business",
+    "chapter": "database",
+    "title": "NoSQL بر اساس مسئله | Document, Graph, Wide-column",
+    "en": "NoSQL data models and workloads",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 NoSQL چیست؟ | Data model",
+        "text": "NoSQL یک مدل واحد نیست و الزاماً به معنی «بدون Transaction» یا «بدون Schema» نیست. Document، Key-value، Wide-column و Graph الگوهای متفاوتی برای ذخیره و query هستند. نیازهای consistency، transaction، query، داده و operational cost را با الگوی کسب‌وکار مقایسه کن.",
+        "layout": "grid",
+        "items": [
+          [
+            "db",
+            "Document",
+            "MongoDB · aggregates",
+            "blue"
+          ],
+          [
+            "cache",
+            "Key-value",
+            "Redis · direct lookup",
+            "mint"
+          ],
+          [
+            "db",
+            "Wide-column",
+            "Cassandra · query-first",
+            "gold"
+          ],
+          [
+            "db",
+            "Graph",
+            "Neo4j · relationships",
+            "slate"
+          ]
+        ],
+        "caption": "NoSQL is a family, not a single trade-off",
+        "metrics": []
+      },
+      {
+        "title": "02 Document | MongoDB",
+        "text": "مدل خودرو ممکن است ویژگی‌های متفاوت داشته باشد: {model:\"Sedan\", specs:{engine:\"hybrid\", seats:5}, features:[\"ABS\"]}. در MongoDB می‌توان داده‌هایی که با هم خوانده می‌شوند embed کرد؛ داده مشترک و بزرگ/نامحدود را reference کن. Index روی مسیر query پرتکرار؛ از duplication و growth بی‌محدودیت پرهیز کن. atomicity یک document و قابلیت transactions چندسندی وجود دارد، اما مدل و هزینه متفاوت‌اند.",
+        "layout": "flow",
+        "items": [
+          [
+            "browser",
+            "Car catalog",
+            "GET model details",
+            "blue"
+          ],
+          [
+            "db",
+            "Document",
+            "model / specs / features",
+            "gold"
+          ],
+          [
+            "tile",
+            "Read",
+            "One document aggregate",
+            "mint"
+          ]
+        ],
+        "caption": "Flexible shape fits varied catalog attributes, not automatically all transactions",
+        "metrics": [],
+        "example": {
+          "label": "MongoDB shell · catalog document",
+          "code": "db.car_models.insertOne({\n  model: \"Sedan\",\n  specs: {engine:\"hybrid\", seats:5},\n  features: [\"ABS\"]\n});\ndb.car_models.createIndex({model:1});\ndb.car_models.findOne({model:\"Sedan\"});",
+          "output": "Document with Sedan model, embedded specs and features"
+        }
+      },
+      {
+        "title": "03 Wide-column | Cassandra",
+        "text": "برای رویدادهای بسیار حجیم و خواندن بر اساس کلید مشخص، مدل wide-column را query-first طراحی می‌کنند؛ مثلاً رویدادهای مشاهده خودرو بر اساس model_id و بازه زمانی، با partition key مناسب و clustering key time. joinهای آزاد و روابط پیچیده SQL هدف اصلی نیستند. hot partition، replication، consistency level و data retention مهم‌اند.",
+        "layout": "flow",
+        "items": [
+          [
+            "server",
+            "Event stream",
+            "model_id, timestamp",
+            "blue"
+          ],
+          [
+            "db",
+            "Partition",
+            "model / day",
+            "gold"
+          ],
+          [
+            "db",
+            "Clustered rows",
+            "time → event",
+            "mint"
+          ],
+          [
+            "tile",
+            "Query",
+            "Model history by time",
+            "blue"
+          ]
+        ],
+        "caption": "Design partition keys from query patterns; avoid hot partitions",
+        "metrics": []
+      },
+      {
+        "title": "04 Graph | Neo4j",
+        "text": "اگر پرسش اصلی پیمایش ارتباطات باشد، Graph مدل مناسبی است: Customer → REFERRED → Customer و Customer → INTERESTED_IN → CarModel. مثال پیشنهاد فقط با روابط چندمرحله‌ای؛ نه ذخیره موجودی مالی. در Neo4j رابطه و node داده اصلی مدل هستند؛ queryهای traversal را با حجم داده و cardinality واقعی بسنج.",
+        "layout": "branch",
+        "items": [
+          [
+            "tile",
+            "Customer A",
+            "REFERRED / INTERESTED",
+            "blue"
+          ],
+          [
+            "tile",
+            "Customer B",
+            "Referred customer",
+            "mint"
+          ],
+          [
+            "tile",
+            "Car model",
+            "Interest relationship",
+            "gold"
+          ]
+        ],
+        "caption": "Graph traversal is the reason to choose a graph model",
+        "metrics": []
+      },
+      {
+        "title": "05 پایگاه‌های تخصصی | Search, metrics, vector",
+        "text": "OpenSearch برای جست‌وجوی متنی کاتالوگ، Time-series مثل InfluxDB/Timescale برای latency و CPU در طول زمان، Vector DB مثل Qdrant برای similarity روی embedding ویژگی یا توضیحات خودرو. نتایج جست‌وجو/برداری و metrics معمولاً نمایه یا داده مشتق‌اند؛ منبع حقیقت تراکنش را جدا نگه دار.",
+        "layout": "grid",
+        "items": [
+          [
+            "db",
+            "Search",
+            "Catalog text / ranking",
+            "blue"
+          ],
+          [
+            "db",
+            "Time-series",
+            "p95, CPU by timestamp",
+            "mint"
+          ],
+          [
+            "db",
+            "Vector",
+            "Similarity / embeddings",
+            "gold"
+          ],
+          [
+            "lock",
+            "Primary DB",
+            "Authoritative reservations",
+            "slate"
+          ]
+        ],
+        "caption": "Use specialized stores alongside the transaction source",
+        "metrics": [],
+        "compare": {
+          "headers": [
+            "مدل",
+            "نمونه",
+            "مسئله مناسب",
+            "Trade-off"
+          ],
+          "rows": [
+            [
+              "Relational",
+              "PostgreSQL / MySQL",
+              "رزرو اتمیک، دانشگاه",
+              "طراحی schema، join و index"
+            ],
+            [
+              "Document",
+              "MongoDB",
+              "کاتالوگ با ویژگی متنوع",
+              "الگوی embed/reference و duplication"
+            ],
+            [
+              "Key-value",
+              "Redis",
+              "Cache / direct lookup",
+              "حافظه، eviction، محدودیت query"
+            ],
+            [
+              "Wide-column",
+              "Cassandra",
+              "رویداد حجیم با کلید معلوم",
+              "Query-first / partition design"
+            ],
+            [
+              "Graph",
+              "Neo4j",
+              "پیمایش ارتباط مشتری",
+              "مدل رابطه و cardinality"
+            ],
+            [
+              "Search / Time-series / Vector",
+              "OpenSearch / InfluxDB / Qdrant",
+              "جست‌وجو، Metric، similarity",
+              "نمایه/داده مشتق؛ مرجع تراکنش جدا"
+            ]
+          ]
+        },
+        "challenge": {
+          "question": "برای جست‌وجوی متنی کاتالوگ خودرو کدام مدل انتخاب تخصصی مناسب‌تری است؟",
+          "options": [
+            "Search engine",
+            "Queue",
+            "Graph database فقط برای همه موارد",
+            "File system بدون index"
+          ],
+          "answer": 0,
+          "explanation": "Search engine برای index متن و relevance طراحی می‌شود؛ مرجع رزرو می‌تواند DB تراکنشی باقی بماند."
+        }
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "MongoDB data modeling",
+        "url": "https://www.mongodb.com/docs/manual/data-modeling/"
+      },
+      {
+        "title": "MongoDB transactions",
+        "url": "https://www.mongodb.com/docs/manual/core/transactions/"
+      },
+      {
+        "title": "Apache Cassandra data modeling",
+        "url": "https://cassandra.apache.org/doc/latest/cassandra/developing/data-modeling/"
+      },
+      {
+        "title": "Neo4j graph database concepts",
+        "url": "https://neo4j.com/docs/getting-started/graph-database/"
+      },
+      {
+        "title": "OpenSearch search",
+        "url": "https://docs.opensearch.org/latest/search-plugins/"
+      },
+      {
+        "title": "Qdrant concepts",
+        "url": "https://qdrant.tech/documentation/concepts/"
+      }
+    ]
+  },
+  {
+    "id": "db-redis-keyvalue",
+    "chapter": "database",
+    "title": "Redis در عمل | Key-value, Cache & Trade-offs",
+    "en": "Redis key-value patterns",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 Key-value چیست؟",
+        "text": "در key-value با شناسه مشخص مقدار را می‌خوانیم. Redis داده را در ساختارهایی مانند String، Hash، Set، Sorted Set، List و Stream نگه می‌دارد. نمونه: SET car:42:price 25000000 EX 60 و GET car:42:price. این قیمت نمایشی فرضی است؛ رزرو واقعی باید قیمت/ظرفیت معتبر را از سیستم اصلی بگیرد.",
+        "layout": "flow",
+        "items": [
+          [
+            "server",
+            "API",
+            "GET car:42:price",
+            "blue"
+          ],
+          [
+            "cache",
+            "Redis",
+            "key → value · TTL 60",
+            "gold"
+          ],
+          [
+            "tile",
+            "Response",
+            "Display-only price",
+            "mint"
+          ]
+        ],
+        "caption": "Key lookup is fast; business truth still needs explicit ownership",
+        "metrics": [],
+        "example": {
+          "label": "Redis CLI · display price fixture",
+          "code": "SET car:42:price 25000000 EX 60\nGET car:42:price\nTTL car:42:price",
+          "output": "OK\n\"25000000\"\n(integer) 60  # illustrative; elapsed time reduces TTL"
+        }
+      },
+      {
+        "title": "02 ساختار داده بر اساس کار | Redis data types",
+        "text": "String برای مقدار یا شمارنده، Hash برای فیلدهای کاتالوگ، Set برای شناسه‌های یکتا، Sorted Set برای رتبه/امتیاز، List یا Stream برای برخی الگوهای پیام. مثال HSET car:42 model Sedan color white؛ HGET car:42 model. انتخاب ساختار با command access مناسب؛ کلیدها را namespace کن.",
+        "layout": "grid",
+        "items": [
+          [
+            "cache",
+            "String",
+            "SET / GET · counters",
+            "blue"
+          ],
+          [
+            "cache",
+            "Hash",
+            "HSET / HGET · fields",
+            "mint"
+          ],
+          [
+            "cache",
+            "Set / ZSet",
+            "Membership / scores",
+            "gold"
+          ],
+          [
+            "cache",
+            "List / Stream",
+            "Ordered or event data",
+            "slate"
+          ]
+        ],
+        "caption": "Use matching operations rather than serializing every workload as one blob",
+        "metrics": [],
+        "example": {
+          "label": "Redis CLI · Hash",
+          "code": "HSET car:42 model Sedan color white\nHGET car:42 model\nHGETALL car:42",
+          "output": "(integer) 2 on a fresh key\n\"Sedan\"\nmodel, Sedan, color, white (order not guaranteed)"
+        }
+      },
+      {
+        "title": "03 Cache-aside و TTL",
+        "text": "در Miss، API مدل خودرو را از DB می‌خواند و با TTL در Redis ذخیره می‌کند. Hit فقط cache را می‌خواند؛ invalidation پس از commit تغییر اطلاعات. TTL تازگی قطعی را تضمین نمی‌کند. برای نمایش کاتالوگ stale محدود قابل قبول است؛ برای شرط نهایی stock>0 هرگز به Redis cache اتکا نکن.",
+        "layout": "flow",
+        "items": [
+          [
+            "server",
+            "API",
+            "GET catalog",
+            "blue"
+          ],
+          [
+            "cache",
+            "Redis",
+            "Miss / TTL",
+            "gold"
+          ],
+          [
+            "db",
+            "Primary DB",
+            "Read committed catalog",
+            "mint"
+          ],
+          [
+            "cache",
+            "Redis",
+            "Fill and future hit",
+            "blue"
+          ]
+        ],
+        "caption": "Cache improves reads; transaction DB owns inventory",
+        "metrics": []
+      },
+      {
+        "title": "04 Memory, eviction و persistence",
+        "text": "Redis غالباً dataset فعال در RAM دارد؛ با maxmemory، eviction یا رد عملیات بسته به policy ممکن است. TTL انقضای کلید است و eviction حذف در فشار حافظه، دو مفهوم جدا. RDB snapshot و AOF log گزینه‌های persistence هستند؛ میزان از دست رفتن داده و هزینه IO وابسته به configuration و recovery است. Redis به‌صورت پیش‌فرض تضمین کسب‌وکارِ ledger را جایگزین نمی‌کند.",
+        "layout": "grid",
+        "items": [
+          [
+            "cache",
+            "RAM",
+            "Active data / maxmemory",
+            "blue"
+          ],
+          [
+            "tile",
+            "Eviction",
+            "Policy when memory full",
+            "red"
+          ],
+          [
+            "db",
+            "RDB",
+            "Point-in-time snapshot",
+            "gold"
+          ],
+          [
+            "db",
+            "AOF",
+            "Append-only log",
+            "mint"
+          ]
+        ],
+        "caption": "Durability is a configured and tested guarantee",
+        "metrics": []
+      },
+      {
+        "title": "05 استفاده عملی و Failover",
+        "text": "Session، rate limit، cache و leaderboard کاربردهای رایج‌اند. برای rate limit، atomic INCR/expiry یا الگوریتم مناسب لازم است؛ اجرای جداگانه بدون بررسی خطا race دارد. Redis down: cache fallback محدود، circuit breaker و کنترل بار DB؛ session ممکن است fail-closed نیاز داشته باشد. hit ratio، memory, evictions, latency, replication lag و restore drill را پایش کن.",
+        "layout": "branch",
+        "items": [
+          [
+            "cache",
+            "Redis available?",
+            "Cache / sessions / limits",
+            "gold"
+          ],
+          [
+            "server",
+            "Available",
+            "Normal path",
+            "mint"
+          ],
+          [
+            "server",
+            "Unavailable",
+            "Bounded fallback or fail closed",
+            "red"
+          ]
+        ],
+        "caption": "Choose degradation policy by business consequence",
+        "metrics": [],
+        "compare": {
+          "headers": [
+            "کاربرد",
+            "مدل داده",
+            "هشدار"
+          ],
+          "rows": [
+            [
+              "کاتالوگ",
+              "String / Hash + TTL",
+              "داده نمایشی، نه ظرفیت قطعی"
+            ],
+            [
+              "Session",
+              "String/Hash + TTL",
+              "انقضا / fail closed"
+            ],
+            [
+              "Rate limit",
+              "Atomic script / counter",
+              "race و expiry باید مدیریت شود"
+            ],
+            [
+              "Leaderboard",
+              "Sorted Set",
+              "قواعد score و memory"
+            ],
+            [
+              "Stream",
+              "Stream / consumer groups",
+              "replay/ACK/retention policy"
+            ]
+          ]
+        },
+        "challenge": {
+          "question": "در قطع Redis cache زمان هجوم کاربران چه راهی مناسب‌تر است؟",
+          "options": [
+            "ارسال نامحدود همه درخواست‌ها به DB",
+            "فروش براساس موجودی stale",
+            "fallback محدود و محافظت ظرفیت DB",
+            "غیرفعال کردن همه validationها"
+          ],
+          "answer": 2,
+          "explanation": "Circuit breaker، محدودیت بار و fallback کنترل‌شده از تبدیل خطای cache به خرابی DB جلوگیری می‌کند."
+        }
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "Redis data types",
+        "url": "https://redis.io/docs/latest/develop/data-types/"
+      },
+      {
+        "title": "Redis expiration",
+        "url": "https://redis.io/docs/latest/commands/expire/"
+      },
+      {
+        "title": "Redis eviction",
+        "url": "https://redis.io/docs/latest/develop/reference/eviction/"
+      },
+      {
+        "title": "Redis persistence",
+        "url": "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/"
+      },
+      {
+        "title": "Redis INCR",
+        "url": "https://redis.io/docs/latest/commands/incr/"
       }
     ]
   },
