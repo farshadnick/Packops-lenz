@@ -7,7 +7,7 @@ function sv(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(co
 function svgText(parent,txt,x,y,cls,attrs={}){const t=sv('text',{x,y,class:cls,'text-anchor':'middle',...attrs},parent);t.textContent=txt;return t}
 const colors={gold:['#aa8751','#715836','#4c3b28'],blue:['#6288bd','#3b5884','#294060'],mint:['#55967e','#356e60','#254d47'],red:['#bd6b6b','#854b51','#5a3743'],slate:['#596c89','#37485f','#29364b']};
 const TYPES={code:'کد یا Artifact',chip:'موتور پردازش / Runtime',server:'سرویس یا میزبان',app:'برنامه ساخته شده',platform:'مرز اجرا و منابع',tile:'واحد داده یا وضعیت',browser:'کلاینت مرورگر',packet:'درخواست یا پیام',db:'ذخیره‌ساز پایدار',cache:'ذخیره‌ساز موقت',queue:'صف یا Stream',lock:'کنترل دسترسی'};
-const chap={software:['01','مفاهیم اصلی | Foundations'],web:['02','مبانی وب'],database:['03','پایگاه داده'],cache:['04','کش'],messaging:['05','پیام‌رسانی'],architecture:['06','معماری نرم‌افزار'],workflow:['07','فرایند توسعه'],production:['08','DevOps Troubleshooting'],security:['09','Security | امنیت'],website:['10','Website Deployment | استقرار وب‌سایت'],capstone:['11','پروژهٔ نهایی']};
+const chap={software:['01','مفاهیم اصلی | Foundations'],web:['02','مبانی وب'],database:['03','پایگاه داده'],cache:['04','کش'],messaging:['05','پیام‌رسانی'],architecture:['06','معماری نرم‌افزار'],workflow:['07','فرایند توسعه'],production:['08','DevOps Troubleshooting'],security:['09','Security | امنیت'],website:['10','Website Deployment | استقرار وب‌سایت'],capstone:['11','پروژهٔ نهایی'],glossary:['12','واژه‌نامهٔ جامع | Glossary']};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let lessons=[],li=0,si=0,done=new Set();
 let flowIndex=0,flowTimer=null,flowPaused=false;
@@ -97,10 +97,10 @@ function outline(){
  for(const [id,[num,title]] of Object.entries(chap)){
   const all=lessons.filter(l=>l.chapter===id),group=el('section','','group');
   const matches=[];
-  all.forEach(l=>{const keys=navTopics(l);const hits=keys.filter(k=>topicName(k,l).toLowerCase().includes(query));const lessonHit=(l.title+' '+l.en+' '+title).toLowerCase().includes(query)||(l.id==='terms'&&glossaryGroups.some(([g,rows])=>rows.some(([t,d])=>(g+' '+t+' '+d).toLowerCase().includes(query))));if(query&&!lessonHit&&!hits.length)return;matches.push({l,keys:query&&!lessonHit?hits:keys})});
+  all.forEach(l=>{const keys=navTopics(l);const hits=keys.filter(k=>topicName(k,l).toLowerCase().includes(query));const lessonHit=(l.title+' '+l.en+' '+title).toLowerCase().includes(query)||(l.id==='course-glossary'&&l.steps[0].glossary.some(row=>glossaryMatch(row,query)))||(l.id==='terms'&&glossaryGroups.some(([g,rows])=>rows.some(([t,d])=>(g+' '+t+' '+d).toLowerCase().includes(query))));if(query&&!lessonHit&&!hits.length)return;matches.push({l,keys:query&&!lessonHit?hits:keys})});
   if(!matches.length)continue;
   group.append(el('h3',num+' · '+title+'  '+fa(all.filter(l=>done.has(l.id)).length)+'/'+fa(all.length)));
-  matches.forEach(({l,keys})=>{const here=l===lessons[li],b=el('button','','lesson-btn'+(done.has(l.id)?' done':''));b.type='button';b.setAttribute('aria-current',String(here));b.setAttribute('aria-expanded',String(here||!!query));b.append(el('span',done.has(l.id)?'✓':num+'.'+(all.indexOf(l)+1),'index'),el('span',l.title));b.onclick=()=>{go(lessons.indexOf(l),0);if(l.id==='build')selectReference('executionmodels')};group.append(b);
+  matches.forEach(({l,keys})=>{const here=l===lessons[li],b=el('button','','lesson-btn'+(done.has(l.id)?' done':''));b.type='button';b.setAttribute('aria-current',String(here));b.setAttribute('aria-expanded',String(here||!!query));b.append(el('span',done.has(l.id)?'✓':num+'.'+(all.indexOf(l)+1),'index'),el('span',l.title));b.onclick=()=>{go(lessons.indexOf(l),0);if(l.id==='course-glossary'&&query){$('course-glossary-search').value=query;renderCourseGlossary(l.steps[0])}if(l.id==='build')selectReference('executionmodels')};group.append(b);
   if(here||query){const tree=el('div','','lesson-tree');keys.forEach(k=>{if(l.id==='build'&&k===studioKeys[0])tree.append(el('div','Build & Run demos','tree-subheading'));const btn=el('button',topicName(k,l),'tree-topic');btn.type='button';btn.dataset.topic=k;const current=here&&(k.startsWith('step:')?si===Number(k.split(':')[1]):studioKey===k);btn.setAttribute('aria-current',current?'step':'false');btn.onclick=()=>{if(k.startsWith('step:'))go(lessons.indexOf(l),Number(k.split(':')[1]));else if(referenceTopics[k]){go(lessons.indexOf(l),0);selectReference(k)}else {const stepIndex=selectMap[l.id]?.indexOf(k);go(lessons.indexOf(l),stepIndex>=0?stepIndex:0);if(l.id==='source'&&runtimeModels[k])studioMount(l,si,true);studioSelect(k);outline()} if(matchMedia('(max-width:650px)').matches){$('workspace').classList.remove('nav-open');$('nav-toggle').setAttribute('aria-expanded','false')}};tree.append(btn)});group.append(tree)}
   });out.append(group);
  }
@@ -125,6 +125,33 @@ function topicName(k,l){if(referenceTopics[k])return referenceTopics[k][0];if(k.
 
 // Rich, data-driven examples for API and database lessons. All samples are illustrative;
 // no commands are executed and no requests are sent to external APIs.
+function glossaryNormalize(text){return String(text||'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200d]/g,' ').replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)%16)).replace(/\s+/g,' ').trim()}
+function glossaryMatch(row,query){const hay=glossaryNormalize([row.term,row.aliases,row.definition,row.category].join(' '));return glossaryNormalize(query).split(' ').every(token=>hay.includes(token))}
+function renderMemoryLab(step){
+ const host=$('memory-lab');host.replaceChildren();host.hidden=!step?.memoryLab;if(host.hidden)return;
+ let allocated=false,root=false,cycle=false,freed=false;const intro=el('p','با Allocate دو شیء Quote بساز؛ چرخه را برقرار کن، Root را حذف کن و تفاوت Reference Counting ساده با tracing را ببین. همه عملیات مدل محلی‌اند.','memory-lab-intro');host.append(el('h2','آزمایشگاه حافظه | Reachability'),intro);
+ const controls=el('div','','memory-controls'),label=el('label','الگوریتم'),select=el('select');select.setAttribute('aria-label','الگوریتم جمع‌آوری');for(const [key,name] of [['count','Reference Counting ساده'],['trace','Tracing · Mark & Sweep']]){const op=el('option',name);op.value=key;select.append(op)}label.append(select);controls.append(label);
+ const buttons={};for(const [id,txt] of [['allocate','Allocate A + B'],['cycle','Link A ↔ B'],['drop','Drop Root'],['collect','Collect'],['reset','Reset']]){const b=el('button',txt,'secondary');b.type='button';b.dataset.memoryAction=id;buttons[id]=b;controls.append(b)}host.append(controls);
+ const graph=el('div','','memory-graph'),status=el('p','','memory-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');host.append(graph,status);
+ function draw(message){graph.replaceChildren();const countA=allocated&&!freed?Number(root)+Number(cycle):0,countB=allocated&&!freed?1:0;const card=(name,detail,tone)=>{const x=el('div','','memory-node '+tone);x.append(el('strong',name),el('span',detail));return x};graph.append(card('GC Root',root?'→ Quote A':'No root reference',root?'reachable':'inactive'),el('span',root?'→':'×','memory-arrow'),card('Quote A',freed?'Reclaimed':allocated?'Refs: '+countA:'Empty',freed?'freed':root&&allocated?'reachable':allocated?'unreachable':'inactive'),el('span',allocated&&!freed?(cycle?'↔':'→'):'·','memory-arrow'),card('Quote B',freed?'Reclaimed':allocated?'Refs: '+countB:'Empty',freed?'freed':root&&allocated?'reachable':allocated?'unreachable':'inactive'));status.textContent=message;buttons.allocate.disabled=allocated;buttons.cycle.disabled=!allocated||cycle||freed;buttons.drop.disabled=!root||freed;buttons.collect.disabled=!allocated||freed}
+ buttons.allocate.onclick=()=>{allocated=true;root=true;draw('دو شیء ساخته شدند؛ Root به A و A به B اشاره می‌کند.')};buttons.cycle.onclick=()=>{cycle=true;draw('چرخه A ↔ B ساخته شد؛ هر دو از Root قابل دسترسی‌اند.')};buttons.drop.onclick=()=>{root=false;draw('Root حذف شد؛ هر دو غیرقابل دسترسی‌اند. در صورت چرخه شمارنده‌ها مثبت می‌مانند؛ Collect مرحلهٔ نمایشی بازیابی است.')};buttons.collect.onclick=()=>{if(root){draw('Quote A هنوز از Root قابل دسترسی است؛ ابتدا Root را حذف کن.');return}if(select.value==='count'&&cycle){draw('Reference Counting ساده: چرخه باقی ماند؛ هر شمارنده ۱ است. الگوریتم Tracing را انتخاب و دوباره Collect کن.');return}freed=true;draw('هر دو شیء در مدل جمع‌آوری و فضای آن‌ها قابل استفاده دوباره شد.')};buttons.reset.onclick=()=>{allocated=root=cycle=freed=false;draw('برای شروع دو شیء Quote تخصیص بده.')};select.onchange=()=>draw('الگوریتم انتخاب شد؛ پس از حذف Root، Collect را بزن.');draw('برای شروع دو شیء Quote تخصیص بده.')
+}
+
+function renderCourseGlossary(step){
+ const host=$('course-glossary'),results=$('course-glossary-results');host.hidden=!step;
+ if(!step){results.replaceChildren();return}
+ const rows=step.glossary||[],search=$('course-glossary-search'),select=$('course-glossary-category');
+ const categories=[...new Set(rows.map(r=>r.category))];
+ if(select.options.length!==categories.length+1){select.replaceChildren();const all=el('option','همه دسته‌ها');all.value='';select.append(all);for(const cat of categories){const opt=el('option',cat);opt.value=cat;select.append(opt)}}
+ const update=()=>{
+  const selected=rows.filter(row=>(!select.value||row.category===select.value)&&glossaryMatch(row,search.value));results.replaceChildren();
+  $('course-glossary-count').textContent=fa(selected.length)+' از '+fa(rows.length)+' اصطلاح';
+  if(!selected.length){results.append(el('p','اصطلاحی با این جست‌وجو پیدا نشد.','glossary-empty'));return}
+  const cats=[...new Set(selected.map(r=>r.category))];for(const cat of cats){const section=el('section','','course-glossary-group');section.append(el('h2',cat));for(const row of selected.filter(r=>r.category===cat).sort((a,b)=>a.term.localeCompare(b.term,'en'))){const card=el('div','','course-glossary-row'),name=el('div','','course-glossary-name'),term=el('strong',row.term);term.dir='ltr';name.append(term,el('span',row.aliases,'course-glossary-alias'));const def=el('p','','course-glossary-definition');mixedText(def,row.definition);const link=el('a','مرور درس ←','course-glossary-link');link.href='#'+row.lesson+'/step-'+row.step+(row.topic?'/topic-'+row.topic:'');link.setAttribute('aria-label','مرور درس '+row.term);card.append(name,def,link);section.append(card)}results.append(section)}
+ };
+ search.oninput=update;select.onchange=update;$('course-glossary-clear').onclick=()=>{search.value='';select.value='';update();search.focus()};update()
+}
+
 function renderDeepDive(step,visible){
  const host=$('lesson-deep-dive');host.replaceChildren();
  host.hidden=!visible||!(step.example||step.compare||step.challenge||step.erd);
@@ -167,7 +194,7 @@ function render(){
  const metrics=$('metrics');metrics.replaceChildren();metrics.hidden=!step.metrics.length;step.metrics.forEach(x=>{const r=el('div','','metric-row');r.append(el('span',x[0]),el('strong',x[1]));metrics.append(r)});
  $('source-links').replaceChildren();(l.sourceRefs||[]).forEach(s=>{const a=el('a',s.title||('اسلاید '+fa(s.number)));a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';$('source-links').append(a)});
  $('prev').disabled=li===0&&si===0;$('next').textContent=si<l.steps.length-1?'مرحله بعد: '+l.steps[si+1].title+' ←':li<lessons.length-1?'تکمیل و درس بعد ←':'تکمیل دوره و تمرین ←';
- studioMount(l,si);if(!studioModel){animateSelectedArticle($('lesson-article'));if(l.id==='course-problem'&&si===1){stopFlow();$('scene-svg').replaceChildren();}else draw(step);mountLabs(l,si);if(!$('code-lab').hidden&&$('traffic-lab').hidden){$('interactive-labs').hidden=true;$('jump-lab').hidden=false;}websiteReference(l)}else{$('interactive-labs').hidden=true;$('website-reference').hidden=true;stopFlow();$('scene-svg').pauseAnimations();}courseProblemView(l);renderDeepDive(step,!studioModel);outline();history.replaceState(null,'','#'+l.id+'/step-'+(si+1)+(studioModel?'/topic-'+studioKey:''));
+ studioMount(l,si);if(!studioModel){animateSelectedArticle($('lesson-article'));if((l.id==='course-problem'&&si===1)||l.id==='course-glossary'){stopFlow();$('scene-svg').replaceChildren();}else draw(step);mountLabs(l,si);if(!$('code-lab').hidden&&$('traffic-lab').hidden){$('interactive-labs').hidden=true;$('jump-lab').hidden=false;}websiteReference(l)}else{$('interactive-labs').hidden=true;$('website-reference').hidden=true;stopFlow();$('scene-svg').pauseAnimations();}courseProblemView(l);renderDeepDive(step,!studioModel);renderCourseGlossary(l.id==='course-glossary'?step:null);renderMemoryLab(studioModel?null:step);outline();history.replaceState(null,'','#'+l.id+'/step-'+(si+1)+(studioModel?'/topic-'+studioKey:''));
 }
 function go(l,s){showExplorer();li=Math.max(0,Math.min(l,lessons.length-1));si=Math.max(0,Math.min(s,lessons[li].steps.length-1));render();window.scrollTo(0,0)}
 function next(){const l=lessons[li];if(si<l.steps.length-1)return go(li,si+1);done.add(l.id);persist();if(li<lessons.length-1)go(li+1,0);else{render();location.href='/practice'}}
@@ -817,7 +844,7 @@ function renderWebsiteTables(host,which){
 function courseProblemView(lesson){
  const show=lesson.id==='course-problem'&&si===1;
  $('course-pillars').hidden=!show;
- document.querySelector('#lesson-article .scene').hidden=show;
+ document.querySelector('#lesson-article .scene').hidden=show||lesson.id==='course-glossary';
 }
 function renderInfraMap(host){
  host.replaceChildren();

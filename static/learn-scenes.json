@@ -1163,6 +1163,203 @@
     ]
   },
   {
+    "id": "memory-management",
+    "chapter": "software",
+    "title": "مدیریت حافظه | Garbage Collection",
+    "en": "Memory Management & Garbage Collection",
+    "slides": [],
+    "steps": [
+      {
+        "title": "01 مدیریت حافظه | Manual Allocation",
+        "text": "در زبان C برنامه به‌صورت دستی با malloc حافظه می‌گیرد و پس از پایان استفاده free می‌کند. نمونه آموزشی رزرو خودرو: ساخت یک شیء موقت برای quote. فراموش‌کردن free پس از پایان استفاده می‌تواند memory leak ایجاد کند؛ استفاده از آدرس پس از free (dangling pointer / use-after-free) رفتار تعریف‌نشده است. آزادسازی دستی دقیق و ownership مهم‌اند؛ در C++ و Rust راهکارهای RAII/ownership می‌توانند lifetime را مدیریت کنند.",
+        "layout": "flow",
+        "items": [
+          [
+            "code",
+            "malloc",
+            "Allocate quote",
+            "blue"
+          ],
+          [
+            "platform",
+            "Heap",
+            "Reservation object",
+            "gold"
+          ],
+          [
+            "chip",
+            "Use",
+            "Read quote",
+            "mint"
+          ],
+          [
+            "tile",
+            "free",
+            "Release exactly once",
+            "slate"
+          ]
+        ],
+        "caption": "Allocate → use → release; never dereference a freed pointer.",
+        "metrics": [],
+        "example": {
+          "label": "C · local illustrative quote",
+          "code": "#include <stdlib.h>\n#include <stdio.h>\nint main(void) {\n    int *quote = malloc(sizeof *quote);\n    if (quote == NULL) return 1;\n    *quote = 250;\n    printf(\"deposit: %d\\n\", *quote);\n    free(quote);\n    quote = NULL;\n    return 0;\n}",
+          "output": "deposit: 250"
+        }
+      },
+      {
+        "title": "02 Reference Counting | شمارش ارجاع",
+        "text": "با reference counting، تعداد ارجاع‌های نگهدارنده هر شیء برای مدیریت عمر آن دنبال می‌شود؛ وقتی شمارنده به صفر برسد شیء می‌تواند آزاد شود. اگر دو شیء فقط به هم اشاره کنند ولی هیچ Root به آن‌ها نرسد، شمارنده هر دو هنوز مثبت است؛ reference counting ساده چرخه را جمع‌آوری نمی‌کند. برخی runtimeها مثل CPython برای چرخه‌ها collector مکمل دارند؛ weak reference هم در طراحی مالکیت کمک می‌کند.",
+        "layout": "branch",
+        "items": [
+          [
+            "platform",
+            "Root",
+            "Reference dropped",
+            "slate"
+          ],
+          [
+            "tile",
+            "Quote A",
+            "ref → B · count 1",
+            "gold"
+          ],
+          [
+            "tile",
+            "Quote B",
+            "ref → A · count 1",
+            "red"
+          ]
+        ],
+        "caption": "A positive reference count does not prove reachability when cycles exist.",
+        "metrics": []
+      },
+      {
+        "title": "03 Mark & Sweep | دسترسی از Root",
+        "text": "در tracing GC، Rootها مثل ارجاع‌های فعال runtime نقطه شروع هستند. Mark از Root همه اشیای قابل‌دسترسی را پیدا می‌کند. Sweep اشیای غیرقابل‌دسترسی را برای reuse آزاد می‌کند. در مثال حافظه پیش‌فروش، دو Quote ممکن است چرخه داشته باشند؛ با حذف ارجاع بیرونی هر دو غیرقابل دسترسی می‌شوند و tracing collector قادر به جمع‌آوری آن‌هاست. این انیمیشن مدل آموزشی است، نه پیاده‌سازی یک runtime خاص.",
+        "layout": "flow",
+        "items": [
+          [
+            "platform",
+            "Root",
+            "Access path",
+            "blue"
+          ],
+          [
+            "chip",
+            "Mark",
+            "Reachable objects",
+            "mint"
+          ],
+          [
+            "tile",
+            "Sweep",
+            "Unreachable objects",
+            "gold"
+          ],
+          [
+            "db",
+            "Heap",
+            "Reuse memory",
+            "blue"
+          ]
+        ],
+        "caption": "Reachability, not merely a reference count, determines tracing collection.",
+        "metrics": [],
+        "memoryLab": true
+      },
+      {
+        "title": "04 Generational GC | نسل‌ها و وقفه‌ها",
+        "text": "در بسیاری از collectorهای generational فرض عملی این است که تعداد زیادی از اشیای تازه عمر کوتاه دارند: quoteها و payloadهای موقت در young generation و اشیای ماندگارتر ممکن است به نسل قدیمی‌تر منتقل شوند. الگوریتم‌ها با runtime و نسخه متفاوت‌اند. بعضی مرحله‌ها توقف کوتاه Stop-the-world دارند، برخی کارها parallel/concurrent انجام می‌شوند؛ هیچ تضمین عمومی درباره زمان توقف یا حذف همه مکث‌ها وجود ندارد.",
+        "layout": "split",
+        "items": [
+          [
+            "platform",
+            "Young generation",
+            "Short-lived requests",
+            "mint"
+          ],
+          [
+            "platform",
+            "Old generation",
+            "Long-lived objects",
+            "gold"
+          ],
+          [
+            "chip",
+            "Collector",
+            "STW / concurrent phases",
+            "blue"
+          ]
+        ],
+        "caption": "Generations are collector-specific; tune only from measured pauses and allocation behavior.",
+        "metrics": []
+      },
+      {
+        "title": "05 Production | فشار حافظه و GC",
+        "text": "در هجوم رزرو خودرو، نرخ allocate بالا، نگهداری ناخواسته reference در cache یا queue و محدودیت Container می‌تواند heap و GC pressure را زیاد کند. GC فقط حافظه اشیای غیرقابل‌دسترسی را در runtime مدیریت می‌کند؛ اگر داده همچنان reachable باشد یا منابع خارجی درست بسته نشوند، leak یا فشار همچنان ممکن است. heap usage، allocation rate، GC pause/time، throughput، memory limit و OOM را همزمان ببین؛ یک heap profile و benchmark کنترل‌شده بگیر.",
+        "layout": "grid",
+        "items": [
+          [
+            "tile",
+            "Heap usage",
+            "Live objects",
+            "blue"
+          ],
+          [
+            "tile",
+            "Allocation rate",
+            "Requests / second",
+            "mint"
+          ],
+          [
+            "tile",
+            "GC pause",
+            "Latency impact",
+            "gold"
+          ],
+          [
+            "tile",
+            "OOM",
+            "Memory limit",
+            "red"
+          ]
+        ],
+        "caption": "GC is not a substitute for resource ownership or measuring workload.",
+        "metrics": [],
+        "challenge": {
+          "question": "اگر دو شیء چرخه‌دار هیچ مسیر قابل دسترسی از Root ندارند، tracing GC چه رفتاری می‌تواند داشته باشد؟",
+          "options": [
+            "آن‌ها را فقط چون شمارنده مثبت است نگه می‌دارد",
+            "به عنوان unreachable شناسایی و آزاد می‌کند",
+            "همیشه CPU را برای چند ثانیه متوقف می‌کند",
+            "همه اشیای قابل دسترسی را پاک می‌کند"
+          ],
+          "answer": 1,
+          "explanation": "Tracing collector مسیر دسترسی از Root را بررسی می‌کند؛ چرخه غیرقابل‌دسترسی قابل جمع‌آوری است. زمان و روش دقیق به runtime بستگی دارد."
+        }
+      }
+    ],
+    "sourceRefs": [
+      {
+        "title": "Python gc — Garbage Collector interface",
+        "url": "https://docs.python.org/3/library/gc.html"
+      },
+      {
+        "title": "Go GC guide",
+        "url": "https://go.dev/doc/gc-guide"
+      },
+      {
+        "title": "Oracle Java GC tuning overview",
+        "url": "https://docs.oracle.com/en/java/javase/25/gctuning/garbage-collector-implementation.html"
+      },
+      {
+        "title": "Rust ownership",
+        "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"
+      }
+    ]
+  },
+  {
     "id": "oop",
     "chapter": "software",
     "title": "شیءگرایی، مدیریت خطا و وابستگی‌ها",
@@ -7336,5 +7533,3021 @@
         "url": "https://docs.google.com/presentation/d/1UwNvRQmy75QwrVcrfdltNkybTBgnZQOlQRVrvY6kfHc/edit#slide=id.pknew_reading"
       }
     ]
+  },
+  {
+    "id": "course-glossary",
+    "chapter": "glossary",
+    "title": "واژه‌نامهٔ جامع دوره | Course Glossary",
+    "en": "Course Glossary",
+    "slides": [],
+    "steps": [
+      {
+        "title": "واژه‌نامهٔ جامع | All Course Terms",
+        "text": "مرجع سریع همه فصل‌های Programming Fundamentals؛ اصطلاح انگلیسی یا معادل فارسی را جست‌وجو کن، دسته را انتخاب کن و برای مرور مثال به درس مربوط برو.",
+        "layout": "grid",
+        "items": [
+          [
+            "tile",
+            "Glossary",
+            "Searchable course terms",
+            "mint"
+          ]
+        ],
+        "caption": "One-line definitions · linked to course lessons",
+        "metrics": [],
+        "glossary": [
+          {
+            "term": "Server",
+            "aliases": "سرور",
+            "definition": "ماشین یا نرم‌افزاری که درخواست کلاینت را پاسخ می‌دهد.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 1
+          },
+          {
+            "term": "Host",
+            "aliases": "میزبان",
+            "definition": "محیط یا ماشینی که پردازش یا سرویس روی آن اجرا می‌شود.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 1
+          },
+          {
+            "term": "Hosting",
+            "aliases": "هاستینگ میزبانی",
+            "definition": "خدمت فراهم‌کردن منابع و محیط اجرای برنامه.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 1
+          },
+          {
+            "term": "IP address",
+            "aliases": "آی پی آدرس",
+            "definition": "شناسه عددی یک رابط شبکه در پروتکل IP.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 2
+          },
+          {
+            "term": "Hostname",
+            "aliases": "نام میزبان",
+            "definition": "نام خوانا برای شناسایی ماشین یا مقصد شبکه.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 2
+          },
+          {
+            "term": "Localhost",
+            "aliases": "لوکال هاست loopback",
+            "definition": "نام محلی برای دسترسی به همان میزبان، معمولاً 127.0.0.1.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 2
+          },
+          {
+            "term": "Port",
+            "aliases": "پورت درگاه",
+            "definition": "شماره منطقی سرویس در فضای انتقال TCP یا UDP.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 3
+          },
+          {
+            "term": "Socket",
+            "aliases": "سوکت",
+            "definition": "رابط نرم‌افزاری اتصال یا تبادل داده شبکه.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 3
+          },
+          {
+            "term": "Endpoint",
+            "aliases": "اندپوینت نقطه پایانی",
+            "definition": "نشانی مشخص مقصد یک اتصال یا عملیات API.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 3
+          },
+          {
+            "term": "Domain",
+            "aliases": "دامنه",
+            "definition": "نام سلسله‌مراتبی قابل استفاده در DNS.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 4
+          },
+          {
+            "term": "DNS",
+            "aliases": "دی ان اس نام دامنه",
+            "definition": "سامانه تبدیل نام به رکوردهایی مانند IP.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 4
+          },
+          {
+            "term": "URL",
+            "aliases": "آدرس وب یو آر ال",
+            "definition": "نشانی منبع شامل scheme، مقصد و مسیر در صورت وجود.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 4
+          },
+          {
+            "term": "Client",
+            "aliases": "کلاینت مشتری",
+            "definition": "برنامه‌ای که درخواست خدمت را آغاز می‌کند.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 5
+          },
+          {
+            "term": "Protocol",
+            "aliases": "پروتکل",
+            "definition": "قواعد مشترک قالب، معنا و تبادل پیام.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 6
+          },
+          {
+            "term": "TCP",
+            "aliases": "تی سی پی",
+            "definition": "پروتکل انتقال جریان بایت قابل اعتماد و مرتب.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 6
+          },
+          {
+            "term": "UDP",
+            "aliases": "یو دی پی",
+            "definition": "پروتکل دیتاگرام بدون تضمین تحویل یا ترتیب.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 6
+          },
+          {
+            "term": "HTTP",
+            "aliases": "اچ تی تی پی",
+            "definition": "پروتکل درخواست و پاسخ برای منابع وب.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 7
+          },
+          {
+            "term": "HTTPS",
+            "aliases": "اچ تی تی پی اس",
+            "definition": "HTTP روی TLS برای انتقال محافظت‌شده.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 7
+          },
+          {
+            "term": "Operating System (OS)",
+            "aliases": "سیستم عامل",
+            "definition": "نرم‌افزار مدیریت منابع سخت‌افزار و اجرای برنامه‌ها.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 8
+          },
+          {
+            "term": "Process",
+            "aliases": "پردازش فرایند",
+            "definition": "نمونه در حال اجرای برنامه با فضای آدرس و منابع مستقل.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "memory",
+            "step": 1
+          },
+          {
+            "term": "Service",
+            "aliases": "سرویس خدمت",
+            "definition": "قابلیت نرم‌افزاری که به درخواست یا رویداد پاسخ می‌دهد.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 8
+          },
+          {
+            "term": "Web Server",
+            "aliases": "وب سرور",
+            "definition": "سرویس پاسخ HTTP و در صورت نیاز فایل استاتیک یا پروکسی.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 9
+          },
+          {
+            "term": "Application Server",
+            "aliases": "اپلیکیشن سرور",
+            "definition": "محیط اجرای منطق برنامه و رسیدگی به درخواست.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 9
+          },
+          {
+            "term": "Firewall",
+            "aliases": "فایروال دیوار آتش",
+            "definition": "کنترل‌کننده اجازه یا رد ترافیک طبق قواعد ارتباطی.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 10
+          },
+          {
+            "term": "Storage",
+            "aliases": "ذخیره سازی",
+            "definition": "فضای نگهداری داده با ویژگی‌های دوام و دسترسی مشخص.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "infra-essentials",
+            "step": 11
+          },
+          {
+            "term": "CDN",
+            "aliases": "سی دی ان شبکه توزیع محتوا",
+            "definition": "شبکه ارائه محتوا از نقاط نزدیک‌تر به کاربران.",
+            "category": "زیرساخت | Infrastructure",
+            "lesson": "website-deployment",
+            "step": 5
+          },
+          {
+            "term": "Source Code",
+            "aliases": "سورس کد",
+            "definition": "متن دستورهای برنامه که توسعه‌دهنده می‌نویسد.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "source",
+            "step": 1
+          },
+          {
+            "term": "Syntax",
+            "aliases": "سینتکس نحو",
+            "definition": "قواعد شکل معتبر نوشتن کد.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1
+          },
+          {
+            "term": "Semantics",
+            "aliases": "معنا سمانتیک",
+            "definition": "معنای دستور و رفتار آن هنگام اجرا.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1
+          },
+          {
+            "term": "Variable",
+            "aliases": "متغیر وریبل",
+            "definition": "نامی که به مقدار یا شیء اشاره می‌کند.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "variable"
+          },
+          {
+            "term": "Constant",
+            "aliases": "ثابت",
+            "definition": "مقداری که بناست در دامنه مشخص تغییر نکند.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1
+          },
+          {
+            "term": "Environment Variable (ENV)",
+            "aliases": "متغیر محیطی کانفیگ",
+            "definition": "مقدار تنظیم محیط که فرایند از بیرون کد دریافت می‌کند.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "ops-pitfalls",
+            "step": 1,
+            "topic": "envsecrets"
+          },
+          {
+            "term": "Data Type",
+            "aliases": "نوع داده دیتاتایپ",
+            "definition": "دسته مقدار که عملیات مجاز و رفتار آن را تعیین می‌کند.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "datatype"
+          },
+          {
+            "term": "Integer",
+            "aliases": "عدد صحیح اینتیجر",
+            "definition": "نوع داده برای عددهای صحیح.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "datatype"
+          },
+          {
+            "term": "Float",
+            "aliases": "اعشاری شناور",
+            "definition": "نوع عدد تقریبی با ممیز شناور.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "datatype"
+          },
+          {
+            "term": "String",
+            "aliases": "رشته استرینگ",
+            "definition": "دنباله کاراکترهای متنی.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "datatype"
+          },
+          {
+            "term": "Boolean",
+            "aliases": "بولین منطقی",
+            "definition": "مقدار درست یا نادرست.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "datatype"
+          },
+          {
+            "term": "Operator",
+            "aliases": "عملگر",
+            "definition": "نشانه یا دستور برای محاسبه، مقایسه یا ترکیب مقادیر.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 2,
+            "topic": "condition"
+          },
+          {
+            "term": "Expression",
+            "aliases": "عبارت",
+            "definition": "ترکیب مقادیر و عملگرها که نتیجه تولید می‌کند.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 2,
+            "topic": "condition"
+          },
+          {
+            "term": "Conditional / If-Else",
+            "aliases": "شرط ایف الس",
+            "definition": "انتخاب مسیر اجرا بر اساس نتیجه شرط.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 2,
+            "topic": "condition"
+          },
+          {
+            "term": "Loop",
+            "aliases": "حلقه لوپ",
+            "definition": "تکرار اجرای بخشی از کد.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 3,
+            "topic": "forloop"
+          },
+          {
+            "term": "For Loop",
+            "aliases": "فور",
+            "definition": "پیمایش یا تکرار روی یک مجموعه یا محدوده.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 3,
+            "topic": "forloop"
+          },
+          {
+            "term": "While Loop",
+            "aliases": "وایل",
+            "definition": "تکرار تا زمانی که شرط برقرار است.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 3,
+            "topic": "whileloop"
+          },
+          {
+            "term": "Function",
+            "aliases": "تابع فانکشن",
+            "definition": "بخش قابل فراخوانی کد با ورودی یا خروجی احتمالی.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 3,
+            "topic": "function"
+          },
+          {
+            "term": "Parameter / Argument",
+            "aliases": "پارامتر آرگومان",
+            "definition": "نام ورودی در تعریف تابع و مقدار واقعی هنگام فراخوانی.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 3,
+            "topic": "function"
+          },
+          {
+            "term": "Return",
+            "aliases": "بازگشت خروجی",
+            "definition": "پایان تابع و انتقال نتیجه به فراخواننده.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 3,
+            "topic": "function"
+          },
+          {
+            "term": "Scope",
+            "aliases": "اسکوپ دامنه",
+            "definition": "محدوده‌ای از کد که یک نام در آن قابل دسترسی است.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 3,
+            "topic": "scope"
+          },
+          {
+            "term": "Data Structure",
+            "aliases": "ساختار داده",
+            "definition": "روش سازمان‌دهی داده برای دسترسی و عملیات.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 4,
+            "topic": "structures"
+          },
+          {
+            "term": "List / Array",
+            "aliases": "لیست آرایه",
+            "definition": "مجموعه مرتب مقادیر که با موقعیت قابل دسترسی است.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 4,
+            "topic": "structures"
+          },
+          {
+            "term": "Map / Dictionary",
+            "aliases": "مپ دیکشنری فرهنگ",
+            "definition": "ساختار نگاشت کلیدها به مقادیر.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 4,
+            "topic": "structures"
+          },
+          {
+            "term": "Set",
+            "aliases": "ست مجموعه",
+            "definition": "مجموعه اعضای یکتا طبق قواعد نوع داده.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 4,
+            "topic": "structures"
+          },
+          {
+            "term": "Null / None",
+            "aliases": "نال نان",
+            "definition": "نمایش نبود مقدار در زبان مربوط.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 4,
+            "topic": "structures"
+          },
+          {
+            "term": "Class",
+            "aliases": "کلاس",
+            "definition": "الگوی ساخت نمونه‌های شیء با داده و رفتار مشخص.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "class"
+          },
+          {
+            "term": "Object",
+            "aliases": "آبجکت شیء",
+            "definition": "نمونه‌ای از یک نوع یا کلاس با وضعیت و رفتار.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "object"
+          },
+          {
+            "term": "Attribute",
+            "aliases": "ویژگی اتریبیوت",
+            "definition": "مقدار یا ویژگی متعلق به شیء یا کلاس.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "object"
+          },
+          {
+            "term": "Method",
+            "aliases": "متد",
+            "definition": "تابع وابسته به شیء یا کلاس.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "method"
+          },
+          {
+            "term": "Constructor",
+            "aliases": "سازنده کانستراکتور",
+            "definition": "عملیات مقداردهی اولیه نمونه جدید.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "class"
+          },
+          {
+            "term": "Encapsulation",
+            "aliases": "کپسوله سازی",
+            "definition": "پنهان‌کردن جزئیات داخلی پشت رابط مشخص.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "oop",
+            "step": 1
+          },
+          {
+            "term": "Exception",
+            "aliases": "استثنا خطای اجرا",
+            "definition": "رخدادی که جریان معمول برنامه را قطع و نیاز به مدیریت ایجاد می‌کند.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "exception"
+          },
+          {
+            "term": "Stack Trace",
+            "aliases": "استک تریس رد پشته",
+            "definition": "فهرست فراخوانی‌هایی که به نقطه خطا رسیده‌اند.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "exception"
+          },
+          {
+            "term": "Module",
+            "aliases": "ماژول",
+            "definition": "واحد سازمان‌دهی تعریف‌ها و کد قابل واردکردن.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "module"
+          },
+          {
+            "term": "Package",
+            "aliases": "پکیج بسته",
+            "definition": "واحد گروه‌بندی یا توزیع ماژول‌ها و وابستگی‌ها.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "module"
+          },
+          {
+            "term": "Library",
+            "aliases": "کتابخانه",
+            "definition": "کد آماده برای استفاده در برنامه دیگر.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "module"
+          },
+          {
+            "term": "Framework",
+            "aliases": "فریم ورک",
+            "definition": "ساختار و جریان آماده‌ای که برنامه در آن توسعه می‌یابد.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "terms",
+            "step": 1,
+            "topic": "framework"
+          },
+          {
+            "term": "Dependency",
+            "aliases": "وابستگی",
+            "definition": "ماژول، سرویس یا نرم‌افزاری که برنامه برای کار به آن نیاز دارد.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "oop",
+            "step": 4
+          },
+          {
+            "term": "Runtime",
+            "aliases": "ران تایم محیط اجرا",
+            "definition": "موتور و محیط مورد نیاز برنامه هنگام اجرا.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "source",
+            "step": 2
+          },
+          {
+            "term": "Compiler",
+            "aliases": "کامپایلر مترجم",
+            "definition": "برنامه تبدیل سورس به نمایش اجرایی یا میانی قبل یا هنگام اجرا.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 1
+          },
+          {
+            "term": "Interpreter",
+            "aliases": "اینترپرتر مفسر",
+            "definition": "موتوری که دستورها یا نمایش میانی را هنگام اجرا تفسیر می‌کند.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "source",
+            "step": 2
+          },
+          {
+            "term": "AOT",
+            "aliases": "کامپایل پیش از اجرا",
+            "definition": "ترجمه برنامه به کد هدف پیش از اجرای آن.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 1
+          },
+          {
+            "term": "Bytecode",
+            "aliases": "بایت کد",
+            "definition": "دستورهای میانی برای ماشین مجازی یا محیط اجرا.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 2
+          },
+          {
+            "term": "JIT",
+            "aliases": "جیت کامپایل زمان اجرا",
+            "definition": "تبدیل بخش‌هایی از کد به کد ماشین هنگام اجرا.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 3
+          },
+          {
+            "term": "Transpiler",
+            "aliases": "ترنسپایلر",
+            "definition": "مترجم سورس از یک زبان یا سطح به سورس زبان دیگر.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 4
+          },
+          {
+            "term": "Programming Stack",
+            "aliases": "استک زبان",
+            "definition": "ترکیب زبان، ابزار، runtime و کتابخانه‌های اجرای برنامه.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 5
+          },
+          {
+            "term": "Thread",
+            "aliases": "ترد نخ",
+            "definition": "واحد اجرای برنامه که با نخ‌های همان فرایند فضای آدرس به اشتراک می‌گذارد.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory",
+            "step": 2
+          },
+          {
+            "term": "Stack",
+            "aliases": "پشته استک",
+            "definition": "حافظه ساختار فراخوانی تابع و داده محلی در مدل معمول اجرا.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory",
+            "step": 2
+          },
+          {
+            "term": "Heap",
+            "aliases": "هیپ حافظه",
+            "definition": "ناحیه حافظه برای تخصیص پویا و اشیای برنامه.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory",
+            "step": 2
+          },
+          {
+            "term": "IPC",
+            "aliases": "ارتباط بین پردازش",
+            "definition": "روش ارتباط فرایندهای دارای فضای آدرس مستقل.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory",
+            "step": 3
+          },
+          {
+            "term": "Concurrency",
+            "aliases": "همزمانی کانکارنسی",
+            "definition": "مدیریت چند کار با پیشرفت هم‌پوشان زمانی، نه الزاماً موازی.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "performance-pitfalls",
+            "step": 1,
+            "topic": "blocking"
+          },
+          {
+            "term": "Parallelism",
+            "aliases": "موازی سازی",
+            "definition": "اجرای واقعاً هم‌زمان عملیات روی منابع پردازشی جدا.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory",
+            "step": 2
+          },
+          {
+            "term": "Race Condition",
+            "aliases": "ریس کاندیشن رقابت",
+            "definition": "وابستگی نتیجه به ترتیب زمان‌بندی دسترسی هم‌زمان به داده مشترک.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory",
+            "step": 2
+          },
+          {
+            "term": "Lock",
+            "aliases": "قفل لاک",
+            "definition": "هماهنگی دسترسی هم‌زمان برای محافظت از بخش بحرانی.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory",
+            "step": 2
+          },
+          {
+            "term": "OOM",
+            "aliases": "کمبود حافظه",
+            "definition": "وضعیتی که تخصیص حافظه کافی ممکن نیست و فرایند ممکن است متوقف شود.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "ops-pitfalls",
+            "step": 5,
+            "topic": "resources"
+          },
+          {
+            "term": "Frontend",
+            "aliases": "فرانت اند",
+            "definition": "بخشی از برنامه که تعامل کاربر و نمایش را مدیریت می‌کند.",
+            "category": "وب و API | Web & API",
+            "lesson": "http",
+            "step": 1
+          },
+          {
+            "term": "Backend",
+            "aliases": "بک اند",
+            "definition": "بخش سمت سرور برای منطق، داده و کنترل دسترسی.",
+            "category": "وب و API | Web & API",
+            "lesson": "http",
+            "step": 1
+          },
+          {
+            "term": "Client-side",
+            "aliases": "سمت کلاینت",
+            "definition": "اجرای منطق در مرورگر یا دستگاه کاربر.",
+            "category": "وب و API | Web & API",
+            "lesson": "client-server",
+            "step": 1,
+            "topic": "clientserver"
+          },
+          {
+            "term": "Server-side",
+            "aliases": "سمت سرور",
+            "definition": "اجرای منطق در محیط تحت کنترل ارائه‌دهنده سرویس.",
+            "category": "وب و API | Web & API",
+            "lesson": "client-server",
+            "step": 1,
+            "topic": "clientserver"
+          },
+          {
+            "term": "DOM",
+            "aliases": "دام مدل سند",
+            "definition": "نمایش ساختاری سند وب که برنامه می‌تواند تغییر دهد.",
+            "category": "وب و API | Web & API",
+            "lesson": "client-server",
+            "step": 1
+          },
+          {
+            "term": "Validation",
+            "aliases": "اعتبارسنجی",
+            "definition": "بررسی شکل، نوع و محدودیت‌های داده ورودی.",
+            "category": "وب و API | Web & API",
+            "lesson": "client-server",
+            "step": 1,
+            "topic": "clientserver"
+          },
+          {
+            "term": "Request",
+            "aliases": "درخواست ریکوئست",
+            "definition": "پیام کلاینت به سرویس برای انجام عملیات.",
+            "category": "وب و API | Web & API",
+            "lesson": "http",
+            "step": 3
+          },
+          {
+            "term": "Response",
+            "aliases": "پاسخ ریسپانس",
+            "definition": "پیام سرویس شامل وضعیت، متادیتا و داده احتمالی.",
+            "category": "وب و API | Web & API",
+            "lesson": "http",
+            "step": 4
+          },
+          {
+            "term": "HTTP Method",
+            "aliases": "متد اچ تی تی پی",
+            "definition": "نوع عملیات موردنظر مانند GET یا POST.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rest-deep",
+            "step": 3
+          },
+          {
+            "term": "HTTP Header",
+            "aliases": "هدر سرآیند",
+            "definition": "فیلد متادیتا و کنترل درخواست یا پاسخ.",
+            "category": "وب و API | Web & API",
+            "lesson": "http",
+            "step": 3
+          },
+          {
+            "term": "Body",
+            "aliases": "بدنه بادی",
+            "definition": "محتوای اصلی پیام HTTP در صورت وجود.",
+            "category": "وب و API | Web & API",
+            "lesson": "http",
+            "step": 3
+          },
+          {
+            "term": "Status Code",
+            "aliases": "استاتوس کد وضعیت",
+            "definition": "شماره بیان نتیجه درخواست HTTP.",
+            "category": "وب و API | Web & API",
+            "lesson": "http",
+            "step": 5
+          },
+          {
+            "term": "Content-Type",
+            "aliases": "نوع محتوا",
+            "definition": "هدر مشخص‌کننده رسانه یا قالب بدنه.",
+            "category": "وب و API | Web & API",
+            "lesson": "web-pitfalls",
+            "step": 2,
+            "topic": "headers"
+          },
+          {
+            "term": "Accept",
+            "aliases": "فرمت پاسخ",
+            "definition": "هدر اعلام نوع رسانه قابل قبول برای کلاینت.",
+            "category": "وب و API | Web & API",
+            "lesson": "web-pitfalls",
+            "step": 2,
+            "topic": "headers"
+          },
+          {
+            "term": "Host Header",
+            "aliases": "هدر هاست",
+            "definition": "هدر شناسایی میزبان مقصد HTTP در نسخه‌های مربوط.",
+            "category": "وب و API | Web & API",
+            "lesson": "web-pitfalls",
+            "step": 2,
+            "topic": "headers"
+          },
+          {
+            "term": "Authorization Header",
+            "aliases": "هدر مجوز",
+            "definition": "هدر حامل اطلاعات احراز هویت درخواست.",
+            "category": "وب و API | Web & API",
+            "lesson": "web-pitfalls",
+            "step": 2,
+            "topic": "headers"
+          },
+          {
+            "term": "X-Request-ID",
+            "aliases": "شناسه درخواست",
+            "definition": "شناسه ربط‌دادن رخدادهای مربوط به یک درخواست.",
+            "category": "وب و API | Web & API",
+            "lesson": "ops-pitfalls",
+            "step": 2,
+            "topic": "logs"
+          },
+          {
+            "term": "X-Forwarded-For",
+            "aliases": "فوروارد آی پی",
+            "definition": "هدر انتقال آدرس‌های مسیر پروکسی که فقط از واسطه معتبر باید پذیرفت.",
+            "category": "وب و API | Web & API",
+            "lesson": "web-pitfalls",
+            "step": 2,
+            "topic": "headers"
+          },
+          {
+            "term": "Origin",
+            "aliases": "اوریجین مبدأ",
+            "definition": "ترکیب scheme، host و port برای مرز امنیتی مرورگر.",
+            "category": "وب و API | Web & API",
+            "lesson": "web-pitfalls",
+            "step": 1,
+            "topic": "cors"
+          },
+          {
+            "term": "CORS",
+            "aliases": "کورس",
+            "definition": "سیاست مرورگر برای اجازه خواندن پاسخ cross-origin.",
+            "category": "وب و API | Web & API",
+            "lesson": "web-pitfalls",
+            "step": 1,
+            "topic": "cors"
+          },
+          {
+            "term": "Preflight",
+            "aliases": "پری فلایت",
+            "definition": "درخواست OPTIONS مرورگر برای بررسی اجازه درخواست cross-origin خاص.",
+            "category": "وب و API | Web & API",
+            "lesson": "web-pitfalls",
+            "step": 1,
+            "topic": "cors"
+          },
+          {
+            "term": "CMS",
+            "aliases": "سی ام اس مدیریت محتوا",
+            "definition": "نرم‌افزار مدیریت و انتشار محتوا بدون ساخت همه اجزا از صفر.",
+            "category": "وب و API | Web & API",
+            "lesson": "cms-web",
+            "step": 1
+          },
+          {
+            "term": "WordPress",
+            "aliases": "وردپرس",
+            "definition": "CMS رایج با پنل مدیریت محتوا و اکوسیستم افزونه.",
+            "category": "وب و API | Web & API",
+            "lesson": "cms-web",
+            "step": 2
+          },
+          {
+            "term": "Headless CMS",
+            "aliases": "هدلس سی ام اس",
+            "definition": "CMS جدا از رابط نمایش که محتوا را از API عرضه می‌کند.",
+            "category": "وب و API | Web & API",
+            "lesson": "cms-web",
+            "step": 3
+          },
+          {
+            "term": "Static Site Generator (SSG)",
+            "aliases": "سایت استاتیک ساخت",
+            "definition": "ابزار تولید فایل‌های سایت هنگام Build به جای درخواست کاربر.",
+            "category": "وب و API | Web & API",
+            "lesson": "cms-web",
+            "step": 3
+          },
+          {
+            "term": "API",
+            "aliases": "ای پی آی رابط برنامه نویسی",
+            "definition": "قرارداد ارتباطی برای استفاده از قابلیت یک نرم‌افزار توسط دیگری.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rest-deep",
+            "step": 1
+          },
+          {
+            "term": "REST",
+            "aliases": "رست",
+            "definition": "سبک معماری منابع با رابط یکنواخت و عملیات معنادار.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rest-deep",
+            "step": 1
+          },
+          {
+            "term": "CRUD",
+            "aliases": "کراد",
+            "definition": "چهار عمل اصلی ایجاد، خواندن، تغییر و حذف داده.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rest-deep",
+            "step": 3
+          },
+          {
+            "term": "JSON",
+            "aliases": "جیسون",
+            "definition": "قالب متنی ساختاریافته برای تبادل داده.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rest-deep",
+            "step": 2
+          },
+          {
+            "term": "Idempotency",
+            "aliases": "ایدِمپوتنسی عدم اثر تکراری",
+            "definition": "تضمین اینکه تکرار همان عملیات اثر کسب‌وکاری اضافی ایجاد نکند.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rest-deep",
+            "step": 4
+          },
+          {
+            "term": "OpenAPI",
+            "aliases": "اوپن ای پی آی",
+            "definition": "مشخصات استاندارد قابل خواندن ماشین برای قرارداد HTTP API.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rest-deep",
+            "step": 6
+          },
+          {
+            "term": "GraphQL",
+            "aliases": "گراف کیو ال",
+            "definition": "زبان query و مدل API برای انتخاب دقیق فیلدهای پاسخ طبق schema.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-graphql",
+            "step": 1
+          },
+          {
+            "term": "GraphQL Resolver",
+            "aliases": "ریزالور",
+            "definition": "تابعی که مقدار یک فیلد GraphQL را تهیه می‌کند.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-graphql",
+            "step": 2
+          },
+          {
+            "term": "Mutation",
+            "aliases": "میوتیشن",
+            "definition": "عملیات GraphQL برای تغییر state بر اساس قرارداد.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-graphql",
+            "step": 3
+          },
+          {
+            "term": "Subscription",
+            "aliases": "سابسکریپشن",
+            "definition": "عملیات دریافت رویدادهای پیوسته از schema گراف‌کیوال.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-graphql",
+            "step": 3
+          },
+          {
+            "term": "Over-fetching",
+            "aliases": "اورفچینگ داده اضافی",
+            "definition": "دریافت بیش از داده مورد نیاز کلاینت.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-graphql",
+            "step": 4
+          },
+          {
+            "term": "RPC",
+            "aliases": "آر پی سی",
+            "definition": "مدل فراخوانی عملیات یا متد راه دور.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rpc-grpc",
+            "step": 1
+          },
+          {
+            "term": "gRPC",
+            "aliases": "جی آر پی سی",
+            "definition": "چارچوب RPC تایپ‌شده با قرارداد معمولاً Protobuf و انتقال HTTP/2.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rpc-grpc",
+            "step": 2
+          },
+          {
+            "term": "Protocol Buffers (Protobuf)",
+            "aliases": "پروتوباف",
+            "definition": "قالب سریال‌سازی و تعریف قرارداد داده تایپ‌شده.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rpc-grpc",
+            "step": 2
+          },
+          {
+            "term": "Unary RPC",
+            "aliases": "یونری",
+            "definition": "فراخوانی RPC با یک درخواست و یک پاسخ.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rpc-grpc",
+            "step": 3
+          },
+          {
+            "term": "Streaming RPC",
+            "aliases": "استریم",
+            "definition": "ارسال دنباله‌ای از پیام‌ها در یک فراخوانی RPC.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rpc-grpc",
+            "step": 3
+          },
+          {
+            "term": "SOAP",
+            "aliases": "سوپ",
+            "definition": "پروتکل تبادل پیام ساختارمند، معمولاً XML، با استانداردهای سازمانی.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-rpc-grpc",
+            "step": 4
+          },
+          {
+            "term": "Webhook",
+            "aliases": "وب هوک",
+            "definition": "ارسال درخواست HTTP هنگام رخداد مشخص به مقصد ثبت‌شده.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-events-realtime",
+            "step": 1
+          },
+          {
+            "term": "Polling",
+            "aliases": "پولینگ",
+            "definition": "بررسی تکرارشونده وضعیت توسط درخواست‌های کلاینت.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-events-realtime",
+            "step": 2
+          },
+          {
+            "term": "Server-Sent Events (SSE)",
+            "aliases": "اس اس ای",
+            "definition": "جریان یک‌طرفه رخدادهای سرور به کلاینت روی HTTP.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-events-realtime",
+            "step": 2
+          },
+          {
+            "term": "WebSocket",
+            "aliases": "وب سوکت",
+            "definition": "اتصال پایدار برای ارتباط دوطرفه پیام‌ها.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-events-realtime",
+            "step": 3
+          },
+          {
+            "term": "curl",
+            "aliases": "کرل",
+            "definition": "ابزار خط فرمان برای ارسال و مشاهده درخواست شبکه.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-portfolio-lab",
+            "step": 3
+          },
+          {
+            "term": "Postman",
+            "aliases": "پستمن",
+            "definition": "ابزار طراحی و تست درخواست و قرارداد API.",
+            "category": "وب و API | Web & API",
+            "lesson": "api-portfolio-lab",
+            "step": 3
+          },
+          {
+            "term": "Database",
+            "aliases": "دیتابیس پایگاه داده",
+            "definition": "سامانه مدیریت و پرس‌وجوی داده با مدل مشخص.",
+            "category": "پایگاه داده | Database",
+            "lesson": "models",
+            "step": 1
+          },
+          {
+            "term": "Relational Database",
+            "aliases": "رابطه ای اس کیو ال",
+            "definition": "مدل داده مبتنی بر روابط جداول و قیود.",
+            "category": "پایگاه داده | Database",
+            "lesson": "models",
+            "step": 1
+          },
+          {
+            "term": "SQL",
+            "aliases": "اس کیو ال",
+            "definition": "زبان تعریف، پرس‌وجو و تغییر داده‌های رابطه‌ای.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 3
+          },
+          {
+            "term": "MySQL",
+            "aliases": "مای اس کیو ال",
+            "definition": "پایگاه داده رابطه‌ای با موتور رایج InnoDB.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 1
+          },
+          {
+            "term": "PostgreSQL",
+            "aliases": "پستگرس",
+            "definition": "پایگاه داده رابطه‌ای متن‌باز با SQL و قابلیت توسعه.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-postgres-internals",
+            "step": 1
+          },
+          {
+            "term": "Table",
+            "aliases": "جدول تیبل",
+            "definition": "رابطه‌ای با ستون‌ها و ردیف‌ها در مدل SQL.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 1
+          },
+          {
+            "term": "Schema",
+            "aliases": "اسکیما طرح داده",
+            "definition": "تعریف ساختار و قواعد داده یا قرارداد API.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 2
+          },
+          {
+            "term": "ERD",
+            "aliases": "نمودار ارتباط موجودیت",
+            "definition": "نمایش تصویری موجودیت‌ها، کلیدها و روابط داده.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 1
+          },
+          {
+            "term": "Primary Key (PK)",
+            "aliases": "کلید اصلی",
+            "definition": "قید شناسایی یکتای هر ردیف جدول.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 2
+          },
+          {
+            "term": "Foreign Key (FK)",
+            "aliases": "کلید خارجی",
+            "definition": "قید حفظ ارتباط معتبر با کلید جدول مرجع.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 2
+          },
+          {
+            "term": "Composite Key",
+            "aliases": "کلید مرکب",
+            "definition": "کلیدی متشکل از چند ستون برای شناسایی یا یکتایی.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 2
+          },
+          {
+            "term": "Unique Constraint",
+            "aliases": "قید یکتا",
+            "definition": "محدودیتی برای جلوگیری از مقدارهای تکراری طبق قواعد موتور.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 2
+          },
+          {
+            "term": "CHECK Constraint",
+            "aliases": "قید چک شرط",
+            "definition": "محدودیت دیتابیس برای اعتبار یک شرط روی داده.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 2
+          },
+          {
+            "term": "Many-to-Many",
+            "aliases": "چند به چند",
+            "definition": "رابطه‌ای که هر عضو هر طرف می‌تواند با چند عضو طرف دیگر مرتبط باشد.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 1
+          },
+          {
+            "term": "JOIN",
+            "aliases": "جوین پیوند",
+            "definition": "ترکیب ردیف‌های چند رابطه طبق شرط اتصال.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 3
+          },
+          {
+            "term": "Index",
+            "aliases": "ایندکس نمایه",
+            "definition": "ساختار کمکی برای دسترسی سریع‌تر به داده با هزینه نگهداری.",
+            "category": "پایگاه داده | Database",
+            "lesson": "sql",
+            "step": 2
+          },
+          {
+            "term": "EXPLAIN",
+            "aliases": "اکسپلین پلن",
+            "definition": "نمایش برنامه اجرای query برای تحلیل مسیر دسترسی.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 3
+          },
+          {
+            "term": "Transaction",
+            "aliases": "تراکنش",
+            "definition": "مجموعه عملیات داده که در مرز واحد commit یا rollback می‌شوند.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 4
+          },
+          {
+            "term": "ACID",
+            "aliases": "اسید",
+            "definition": "چهار ویژگی atomicity، consistency، isolation و durability تراکنش.",
+            "category": "پایگاه داده | Database",
+            "lesson": "sql",
+            "step": 3
+          },
+          {
+            "term": "Atomicity",
+            "aliases": "اتمی بودن",
+            "definition": "انجام همه تغییرهای تراکنش یا هیچ‌کدام.",
+            "category": "پایگاه داده | Database",
+            "lesson": "sql",
+            "step": 3
+          },
+          {
+            "term": "Commit",
+            "aliases": "کامیت ثبت",
+            "definition": "نهایی‌کردن موفق تغییرهای تراکنش.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 4
+          },
+          {
+            "term": "Rollback",
+            "aliases": "رول بک بازگشت",
+            "definition": "لغو تغییرهای تراکنش قبل از نهایی شدن.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-university",
+            "step": 4
+          },
+          {
+            "term": "Isolation Level",
+            "aliases": "سطح جداسازی",
+            "definition": "قواعد مشاهده تغییرهای هم‌زمان میان تراکنش‌ها.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-postgres-internals",
+            "step": 2
+          },
+          {
+            "term": "Snapshot",
+            "aliases": "اسنپ شات",
+            "definition": "نمای قابل مشاهده داده برای عملیات طبق قواعد isolation.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-postgres-internals",
+            "step": 2
+          },
+          {
+            "term": "MVCC",
+            "aliases": "ام وی سی سی چند نسخه",
+            "definition": "کنترل هم‌زمانی با نگهداری نسخه‌های داده برای دیدهای معتبر تراکنش.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-postgres-internals",
+            "step": 2
+          },
+          {
+            "term": "Tuple",
+            "aliases": "تاپل ردیف",
+            "definition": "نسخه یک ردیف در ذخیره‌سازی رابطه‌ای مانند PostgreSQL.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-postgres-internals",
+            "step": 3
+          },
+          {
+            "term": "HOT Update",
+            "aliases": "هات آپدیت",
+            "definition": "بهینه‌سازی PostgreSQL که در شرایط مشخص هزینه تغییر index را کاهش می‌دهد.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-postgres-internals",
+            "step": 3
+          },
+          {
+            "term": "Dead Tuple",
+            "aliases": "تاپل مرده",
+            "definition": "نسخه قدیمی ردیف که دیگر برای تراکنش‌های فعال لازم نیست.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-postgres-internals",
+            "step": 4
+          },
+          {
+            "term": "VACUUM",
+            "aliases": "وکیوم",
+            "definition": "پاکسازی نسخه‌های بلااستفاده PostgreSQL برای reuse و نگهداری.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-postgres-internals",
+            "step": 4
+          },
+          {
+            "term": "Autovacuum",
+            "aliases": "اتو وکیوم",
+            "definition": "پردازش پس‌زمینه PostgreSQL برای vacuum و analyze طبق نیاز.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-postgres-internals",
+            "step": 4
+          },
+          {
+            "term": "InnoDB",
+            "aliases": "اینو دی بی",
+            "definition": "موتور تراکنشی رایج MySQL با clustered index و undo history.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-mysql-postgres-compare",
+            "step": 1
+          },
+          {
+            "term": "Clustered Index",
+            "aliases": "کلاسترد ایندکس",
+            "definition": "ساختار ذخیره داده InnoDB مرتب‌شده با کلید clustered.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-mysql-postgres-compare",
+            "step": 1
+          },
+          {
+            "term": "Undo Log",
+            "aliases": "آندو لاگ",
+            "definition": "تاریخچه لازم برای rollback یا بازسازی نسخه پیشین ردیف در InnoDB.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-mysql-postgres-compare",
+            "step": 2
+          },
+          {
+            "term": "Purge",
+            "aliases": "پرج پاکسازی",
+            "definition": "حذف تاریخچه یا رکوردهای بلااستفاده پس از رفع نیاز snapshot در InnoDB.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-mysql-postgres-compare",
+            "step": 3
+          },
+          {
+            "term": "Replication",
+            "aliases": "رپلیکیشن تکثیر",
+            "definition": "انتقال تغییرهای داده به نسخه‌های دیگر با تضمین‌های مشخص.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-mysql-postgres-compare",
+            "step": 4
+          },
+          {
+            "term": "Backup",
+            "aliases": "بکاپ پشتیبان",
+            "definition": "نسخه مستقل داده برای بازیابی پس از خطا یا حادثه.",
+            "category": "پایگاه داده | Database",
+            "lesson": "sql",
+            "step": 4
+          },
+          {
+            "term": "Restore",
+            "aliases": "ریستور بازیابی",
+            "definition": "بازگرداندن داده از نسخه پشتیبان و بررسی صحت آن.",
+            "category": "پایگاه داده | Database",
+            "lesson": "sql",
+            "step": 4
+          },
+          {
+            "term": "Volume",
+            "aliases": "ولوم",
+            "definition": "فضای ذخیره پایدار جدا از عمر فرایند یا کانتینر.",
+            "category": "پایگاه داده | Database",
+            "lesson": "sql",
+            "step": 4
+          },
+          {
+            "term": "NoSQL",
+            "aliases": "نو اس کیو ال غیر رابطه ای",
+            "definition": "خانواده مدل‌های داده غیر از مدل رابطه‌ای کلاسیک.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 1
+          },
+          {
+            "term": "Document Database",
+            "aliases": "دیتابیس سندی",
+            "definition": "پایگاه داده‌ای که رکوردهای منعطف را به شکل سند سازمان می‌دهد.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 2
+          },
+          {
+            "term": "MongoDB",
+            "aliases": "مانگو دی بی",
+            "definition": "پایگاه داده سندی با collection، BSON و index.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 2
+          },
+          {
+            "term": "Embedding",
+            "aliases": "امبد کردن",
+            "definition": "قرار دادن داده مرتبط درون ساختار یا سند والد.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 2
+          },
+          {
+            "term": "Reference",
+            "aliases": "رفرنس ارجاع",
+            "definition": "پیوند به داده مستقل به‌وسیله شناسه یا کلید.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 2
+          },
+          {
+            "term": "Wide-column",
+            "aliases": "ستونی پهن",
+            "definition": "مدل داده با طراحی partition و ستون‌ها بر اساس query هدف.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 3
+          },
+          {
+            "term": "Cassandra",
+            "aliases": "کاساندرا",
+            "definition": "پایگاه داده توزیع‌شده wide-column با طراحی query-first.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 3
+          },
+          {
+            "term": "Partition Key",
+            "aliases": "کلید پارتیشن",
+            "definition": "کلیدی که توزیع یا گروه‌بندی داده بین partitionها را تعیین می‌کند.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 3
+          },
+          {
+            "term": "Graph Database",
+            "aliases": "دیتابیس گراف",
+            "definition": "مدل داده مبتنی بر node و relationship برای پیمایش ارتباطات.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 4
+          },
+          {
+            "term": "Neo4j",
+            "aliases": "نئو فور جی",
+            "definition": "پایگاه داده گراف برای query روابط و مسیرها.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 4
+          },
+          {
+            "term": "Search Engine",
+            "aliases": "موتور جستجو",
+            "definition": "سیستم نمایه‌سازی و بازیابی متن یا سند بر حسب relevance.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 5
+          },
+          {
+            "term": "Time-series Database",
+            "aliases": "سری زمانی",
+            "definition": "ذخیره و پرس‌وجوی داده‌های مرتبط با زمان مانند metrics.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 5
+          },
+          {
+            "term": "Vector Database",
+            "aliases": "دیتابیس برداری",
+            "definition": "ذخیره و جست‌وجوی بردارهای embedding با معیار شباهت.",
+            "category": "پایگاه داده | Database",
+            "lesson": "db-nosql-business",
+            "step": 5
+          },
+          {
+            "term": "Cache",
+            "aliases": "کش حافظه موقت",
+            "definition": "نسخه سریع‌تر داده برای کاهش هزینه خواندن منبع اصلی.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "cache",
+            "step": 1
+          },
+          {
+            "term": "Cache Miss",
+            "aliases": "کش میس",
+            "definition": "نبود داده قابل استفاده برای یک کلید در cache.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "cache",
+            "step": 1
+          },
+          {
+            "term": "Cache Fill",
+            "aliases": "پرکردن کش",
+            "definition": "ذخیره نتیجه منبع اصلی در cache پس از خواندن.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "cache",
+            "step": 2
+          },
+          {
+            "term": "Cache Hit",
+            "aliases": "کش هیت",
+            "definition": "وجود پاسخ قابل استفاده در cache بدون خواندن منبع اصلی.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "cache",
+            "step": 3
+          },
+          {
+            "term": "Cache Invalidation",
+            "aliases": "ابطال کش",
+            "definition": "حذف یا تغییر اعتبار داده cache پس از تغییر منبع.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "cache",
+            "step": 4
+          },
+          {
+            "term": "TTL",
+            "aliases": "تی تی ال زمان انقضا",
+            "definition": "مدت اعتبار یا عمر کلید/رکورد قبل از انقضا.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "cache",
+            "step": 5
+          },
+          {
+            "term": "Stampede",
+            "aliases": "استمپید هجوم کش",
+            "definition": "هجوم هم‌زمان درخواست‌های miss به منبع اصلی.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "cache",
+            "step": 5
+          },
+          {
+            "term": "Single-flight",
+            "aliases": "سینگل فلایت",
+            "definition": "ادغام درخواست‌های هم‌زمان برای یک کلید در یک بار خواندن منبع.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "cache",
+            "step": 5
+          },
+          {
+            "term": "Redis",
+            "aliases": "ردیس",
+            "definition": "ذخیره‌ساز ساختار داده با حافظه سریع و قابلیت persistence اختیاری.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "db-redis-keyvalue",
+            "step": 1
+          },
+          {
+            "term": "Key-value",
+            "aliases": "کلید مقدار",
+            "definition": "مدل جست‌وجوی داده بر اساس کلید مشخص.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "db-redis-keyvalue",
+            "step": 1
+          },
+          {
+            "term": "Hash",
+            "aliases": "هش ردیس",
+            "definition": "ساختار نگاشت فیلدها به مقادیر در یک کلید Redis.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "db-redis-keyvalue",
+            "step": 2
+          },
+          {
+            "term": "Sorted Set",
+            "aliases": "ست مرتب زی ست",
+            "definition": "مجموعه اعضای یکتا همراه score برای مرتب‌سازی.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "db-redis-keyvalue",
+            "step": 2
+          },
+          {
+            "term": "Cache-aside",
+            "aliases": "کش اساید",
+            "definition": "خواندن cache و در miss بارگذاری از منبع اصلی به‌وسیله برنامه.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "db-redis-keyvalue",
+            "step": 3
+          },
+          {
+            "term": "Eviction",
+            "aliases": "ایویکشن حذف کش",
+            "definition": "حذف کلید طبق policy در اثر فشار حافظه.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "db-redis-keyvalue",
+            "step": 4
+          },
+          {
+            "term": "Persistence",
+            "aliases": "پایداری دوام داده",
+            "definition": "نگهداری داده به شکلی که پس از restart قابل بازیابی باشد.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "db-redis-keyvalue",
+            "step": 4
+          },
+          {
+            "term": "RDB",
+            "aliases": "آر دی بی",
+            "definition": "روش snapshot دوره‌ای Redis برای ذخیره داده.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "db-redis-keyvalue",
+            "step": 4
+          },
+          {
+            "term": "AOF",
+            "aliases": "ای او اف",
+            "definition": "ثبت عملیات تغییردهنده داده Redis در log پیوست‌شونده.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "db-redis-keyvalue",
+            "step": 4
+          },
+          {
+            "term": "Failover",
+            "aliases": "فیل اور سوییچ خرابی",
+            "definition": "انتقال خدمت به مسیر یا نمونه سالم پس از خرابی.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "db-redis-keyvalue",
+            "step": 5
+          },
+          {
+            "term": "Asynchronous Processing",
+            "aliases": "پردازش غیر همزمان",
+            "definition": "انجام کار بدون منتظر نگه‌داشتن فراخواننده تا پایان همه مراحل.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "queue",
+            "step": 1
+          },
+          {
+            "term": "Message Queue",
+            "aliases": "صف پیام",
+            "definition": "واسط تحویل پیام یا کار برای پردازش جدا و غیرهم‌زمان.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "queue",
+            "step": 1
+          },
+          {
+            "term": "RabbitMQ",
+            "aliases": "ربیت ام کیو",
+            "definition": "Message broker با exchange، queue و routing.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "queue",
+            "step": 2
+          },
+          {
+            "term": "Producer",
+            "aliases": "تولید کننده پیام",
+            "definition": "جزئی که پیام را برای سامانه پیام‌رسانی منتشر می‌کند.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "queue",
+            "step": 2
+          },
+          {
+            "term": "Exchange",
+            "aliases": "اکسچنج",
+            "definition": "جزء RabbitMQ که پیام را طبق قواعد مسیر دهی می‌کند.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "queue",
+            "step": 2
+          },
+          {
+            "term": "Routing Key",
+            "aliases": "روتینگ کی",
+            "definition": "کلید مورد استفاده برای هدایت پیام به مقصد طبق binding.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "queue",
+            "step": 2
+          },
+          {
+            "term": "Consumer",
+            "aliases": "مصرف کننده",
+            "definition": "جزئی که پیام را دریافت و پردازش می‌کند.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "queue",
+            "step": 3
+          },
+          {
+            "term": "ACK",
+            "aliases": "اک تایید دریافت",
+            "definition": "اعلام موفقیت پردازش یا دریافت طبق قرارداد broker.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "queue",
+            "step": 3
+          },
+          {
+            "term": "Redelivery",
+            "aliases": "تحویل مجدد",
+            "definition": "ارسال دوباره پیام در شرایطی مانند نبود ACK.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "queue",
+            "step": 4
+          },
+          {
+            "term": "Deduplication",
+            "aliases": "حذف تکرار",
+            "definition": "تشخیص شناسه یا عملیات تکراری برای جلوگیری از اثر دوباره.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "queue",
+            "step": 4
+          },
+          {
+            "term": "Retry",
+            "aliases": "رترای تلاش مجدد",
+            "definition": "تکرار محدود عملیات در شرایط خطای قابل بازیابی.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "retry",
+            "step": 1
+          },
+          {
+            "term": "Backoff",
+            "aliases": "بک آف",
+            "definition": "افزایش یا تنظیم فاصله تلاش‌های مجدد برای کاهش فشار.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "retry",
+            "step": 1
+          },
+          {
+            "term": "Dead Letter Queue (DLQ)",
+            "aliases": "صف مرده دی ال کیو",
+            "definition": "مسیر نگهداری پیام‌های ناموفق برای بررسی یا بازیابی کنترل‌شده.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "retry",
+            "step": 2
+          },
+          {
+            "term": "Kafka",
+            "aliases": "کافکا",
+            "definition": "سامانه stream توزیع‌شده با partition، offset و consumer group.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "retry",
+            "step": 3
+          },
+          {
+            "term": "Consumer Group",
+            "aliases": "گروه مصرف کننده",
+            "definition": "گروهی از مصرف‌کنندگان برای تقسیم پردازش partitionها.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "retry",
+            "step": 3
+          },
+          {
+            "term": "Offset",
+            "aliases": "آفست",
+            "definition": "موقعیت پیشرفت خواندن پیام در stream یا partition.",
+            "category": "کش و پیام | Cache & Messaging",
+            "lesson": "retry",
+            "step": 3
+          },
+          {
+            "term": "Modular Monolith",
+            "aliases": "مونولیت ماژولار",
+            "definition": "برنامه واحد قابل استقرار با مرزهای داخلی ماژولار.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "architecture",
+            "step": 1
+          },
+          {
+            "term": "Reverse Proxy",
+            "aliases": "ریورس پروکسی",
+            "definition": "واسطی که درخواست کلاینت را به upstream هدایت می‌کند.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "architecture",
+            "step": 2
+          },
+          {
+            "term": "NGINX",
+            "aliases": "انجین ایکس",
+            "definition": "وب‌سرور و reverse proxy قابل استفاده برای routing و static files.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "website-deployment",
+            "step": 3
+          },
+          {
+            "term": "Background Worker",
+            "aliases": "ورکر پس زمینه",
+            "definition": "فرایند اجرای کار غیرهم‌زمان جدا از مسیر پاسخ اصلی.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "architecture",
+            "step": 3
+          },
+          {
+            "term": "Microservices",
+            "aliases": "مایکروسرویس",
+            "definition": "معماری چند خدمت با استقرار مستقل و قرارداد ارتباطی.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "architecture",
+            "step": 4
+          },
+          {
+            "term": "Replica",
+            "aliases": "رپلیکا نمونه",
+            "definition": "نسخه تکراری از سرویس یا داده برای ظرفیت یا دسترسی.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "scale",
+            "step": 1
+          },
+          {
+            "term": "Load Balancer",
+            "aliases": "لود بالانسر توزیع بار",
+            "definition": "واسط توزیع درخواست بین مقصدهای واجد شرایط.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "scale",
+            "step": 2
+          },
+          {
+            "term": "Health Check",
+            "aliases": "هلث چک سلامت",
+            "definition": "آزمایش وضعیت سرویس برای تشخیص یا تصمیم routing.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "scale",
+            "step": 3
+          },
+          {
+            "term": "Stateless",
+            "aliases": "استیت لس بدون وضعیت",
+            "definition": "سرویسی که وضعیت لازم برای درخواست بعدی را در حافظه اختصاصی replica نگه نمی‌دارد.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "website-deployment",
+            "step": 9
+          },
+          {
+            "term": "Metrics",
+            "aliases": "متریک شاخص",
+            "definition": "اعداد اندازه‌گیری‌شده برای مشاهده رفتار سیستم در زمان.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "scale",
+            "step": 4
+          },
+          {
+            "term": "Logs",
+            "aliases": "لاگ رخداد",
+            "definition": "رکوردهای متنی یا ساختاریافته از رخدادهای سیستم.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "scale",
+            "step": 4
+          },
+          {
+            "term": "Trace",
+            "aliases": "تریس رد درخواست",
+            "definition": "نمایش مسیر اجرای درخواست در چند عملیات یا سرویس.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "scale",
+            "step": 4
+          },
+          {
+            "term": "Git",
+            "aliases": "گیت کنترل نسخه",
+            "definition": "سامانه ثبت تاریخچه و تغییرهای سورس.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "delivery",
+            "step": 1
+          },
+          {
+            "term": "Branch",
+            "aliases": "برانچ شاخه",
+            "definition": "مسیر مستقل توسعه در تاریخچه کنترل نسخه.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "delivery",
+            "step": 1
+          },
+          {
+            "term": "Merge",
+            "aliases": "مرج ادغام",
+            "definition": "ترکیب تغییرهای شاخه‌های کنترل نسخه.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "delivery",
+            "step": 1
+          },
+          {
+            "term": "CI",
+            "aliases": "سی آی یکپارچه سازی مداوم",
+            "definition": "اجرای خودکار بررسی و تست تغییرهای کد به شکل مکرر.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "delivery",
+            "step": 2
+          },
+          {
+            "term": "Unit Test",
+            "aliases": "یونیت تست",
+            "definition": "آزمون رفتار یک جزء کوچک کد در شرایط کنترل‌شده.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "delivery",
+            "step": 2
+          },
+          {
+            "term": "Integration Test",
+            "aliases": "اینتگریشن تست",
+            "definition": "آزمایش تعامل چند جزء یا سرویس با یکدیگر.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "delivery",
+            "step": 2
+          },
+          {
+            "term": "Build",
+            "aliases": "بیلد ساخت",
+            "definition": "تبدیل سورس و وابستگی‌ها به خروجی قابل اجرا یا انتشار.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "delivery",
+            "step": 3
+          },
+          {
+            "term": "Artifact",
+            "aliases": "آرتیفکت",
+            "definition": "خروجی نسخه‌دار Build که قابل ذخیره و استقرار است.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "delivery",
+            "step": 3
+          },
+          {
+            "term": "Digest",
+            "aliases": "دایجست هش",
+            "definition": "شناسه مبتنی بر محتوای artifact یا image برای شناسایی دقیق.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "delivery",
+            "step": 3
+          },
+          {
+            "term": "CD",
+            "aliases": "سی دی تحویل یا استقرار مداوم",
+            "definition": "خودکارسازی آماده‌سازی یا انتشار نسخه طبق سیاست محیط.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "delivery",
+            "step": 4
+          },
+          {
+            "term": "Deployment",
+            "aliases": "دیپلوی استقرار",
+            "definition": "قرار دادن نسخه نرم‌افزار در محیط اجرا.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "delivery",
+            "step": 4
+          },
+          {
+            "term": "Rolling Update",
+            "aliases": "رولینگ آپدیت",
+            "definition": "جایگزینی تدریجی نمونه‌های نسخه قدیمی با جدید.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "release",
+            "step": 1
+          },
+          {
+            "term": "Blue-Green",
+            "aliases": "بلو گرین",
+            "definition": "استقرار دو محیط جدا و تغییر مسیر ترافیک پس از اعتبارسنجی.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "release",
+            "step": 2
+          },
+          {
+            "term": "Canary",
+            "aliases": "کنری",
+            "definition": "ارسال بخش محدود ترافیک به نسخه جدید برای ارزیابی قبل از گسترش.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "release",
+            "step": 3
+          },
+          {
+            "term": "Rollback Deployment",
+            "aliases": "رول بک انتشار",
+            "definition": "بازگرداندن نسخه قابل اتکا بعد از خطای انتشار، با توجه به سازگاری داده.",
+            "category": "معماری و انتشار | Architecture & Delivery",
+            "lesson": "website-deployment",
+            "step": 10
+          },
+          {
+            "term": "HTTP 413",
+            "aliases": "۴۱۳ سایز بادی",
+            "definition": "رد درخواست به علت بزرگ‌تر بودن محتوای درخواست از حد سرویس.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "web-pitfalls",
+            "step": 3,
+            "topic": "size"
+          },
+          {
+            "term": "HTTP 431",
+            "aliases": "۴۳۱ سایز هدر",
+            "definition": "رد درخواست به علت بزرگ بودن یک یا چند فیلد header.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "web-pitfalls",
+            "step": 3,
+            "topic": "size"
+          },
+          {
+            "term": "Rate Limit",
+            "aliases": "ریت لیمیت محدودیت نرخ",
+            "definition": "کنترل تعداد یا نرخ درخواست در بودجه زمانی مشخص.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "web-pitfalls",
+            "step": 4,
+            "topic": "rate"
+          },
+          {
+            "term": "HTTP 429",
+            "aliases": "۴۲۹ درخواست زیاد",
+            "definition": "وضعیت HTTP برای عبور از محدودیت تعداد درخواست.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "web-pitfalls",
+            "step": 4,
+            "topic": "rate"
+          },
+          {
+            "term": "Retry-After",
+            "aliases": "ریترای افتر",
+            "definition": "هدر اعلام زمان انتظار پیشنهادی پیش از تلاش مجدد.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "web-pitfalls",
+            "step": 4,
+            "topic": "rate"
+          },
+          {
+            "term": "HTTP 502",
+            "aliases": "۵۰۲ بد گیت وی",
+            "definition": "خطای دریافت پاسخ نامعتبر از upstream در gateway/proxy.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "web-pitfalls",
+            "step": 5,
+            "topic": "gateway"
+          },
+          {
+            "term": "HTTP 503",
+            "aliases": "۵۰۳ سرویس ناموجود",
+            "definition": "وضعیت HTTP برای عدم دسترس‌پذیری موقت سرویس.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "web-pitfalls",
+            "step": 5,
+            "topic": "gateway"
+          },
+          {
+            "term": "HTTP 504",
+            "aliases": "۵۰۴ گیت وی تایم اوت",
+            "definition": "پایان مهلت gateway در انتظار پاسخ upstream.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "web-pitfalls",
+            "step": 5,
+            "topic": "gateway"
+          },
+          {
+            "term": "Timeout",
+            "aliases": "تایم اوت مهلت",
+            "definition": "حد زمانی انتظار برای عملیات که پایان ناموفق قطعی کسب‌وکار را تضمین نمی‌کند.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "web-pitfalls",
+            "step": 6,
+            "topic": "backoff"
+          },
+          {
+            "term": "Worker Saturation",
+            "aliases": "اشباع ورکر",
+            "definition": "اشغال ظرفیت worker به نحوی که کار جدید منتظر بماند.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "performance-pitfalls",
+            "step": 1,
+            "topic": "blocking"
+          },
+          {
+            "term": "Keep-alive",
+            "aliases": "کیپ الایو",
+            "definition": "استفاده مجدد از اتصال برای چند درخواست به جای اتصال تازه.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "performance-pitfalls",
+            "step": 2,
+            "topic": "pool"
+          },
+          {
+            "term": "Connection Pool",
+            "aliases": "کانکشن پول استخر اتصال",
+            "definition": "مجموعه اتصال‌های قابل استفاده مجدد با حد ظرفیت مشخص.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "performance-pitfalls",
+            "step": 2,
+            "topic": "pool"
+          },
+          {
+            "term": "Compression",
+            "aliases": "کامپرشن فشرده سازی",
+            "definition": "کاهش اندازه داده منتقل‌شده با هزینه پردازش.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "performance-pitfalls",
+            "step": 3,
+            "topic": "compression"
+          },
+          {
+            "term": "Content-Encoding",
+            "aliases": "هدر فشرده سازی",
+            "definition": "هدر اعلام کدگذاری اعمال‌شده به محتوای پیام.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "performance-pitfalls",
+            "step": 3,
+            "topic": "compression"
+          },
+          {
+            "term": "Stale Data",
+            "aliases": "داده کهنه",
+            "definition": "داده‌ای که ممکن است از آخرین نسخه منبع عقب باشد.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "performance-pitfalls",
+            "step": 4,
+            "topic": "cachettl"
+          },
+          {
+            "term": "Latency",
+            "aliases": "لتنسی تاخیر",
+            "definition": "مدت زمانی که یک درخواست یا عملیات طول می‌کشد.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "performance-pitfalls",
+            "step": 5,
+            "topic": "metrics"
+          },
+          {
+            "term": "Throughput",
+            "aliases": "تروپوت گذردهی",
+            "definition": "تعداد عملیات انجام‌شده در واحد زمان.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "performance-pitfalls",
+            "step": 5,
+            "topic": "metrics"
+          },
+          {
+            "term": "p95",
+            "aliases": "پی نود و پنج صدک",
+            "definition": "مقداری که ۹۵ درصد نمونه‌های اندازه‌گیری در آن یا کمترند.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "performance-pitfalls",
+            "step": 5,
+            "topic": "metrics"
+          },
+          {
+            "term": "N+1 Query",
+            "aliases": "ان پلاس وان کوئری",
+            "definition": "اجرای یک query برای فهرست و یک query اضافی برای هر عضو.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "performance-pitfalls",
+            "step": 6,
+            "topic": "nplus"
+          },
+          {
+            "term": "Configuration",
+            "aliases": "کانفیگ پیکربندی",
+            "definition": "مقادیر قابل تغییر رفتار برنامه خارج از منطق ثابت کد.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "ops-pitfalls",
+            "step": 1,
+            "topic": "envsecrets"
+          },
+          {
+            "term": "Structured Logging",
+            "aliases": "لاگ ساختاریافته",
+            "definition": "ثبت رخداد با فیلدهای مشخص و قابل جست‌وجو.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "ops-pitfalls",
+            "step": 2,
+            "topic": "logs"
+          },
+          {
+            "term": "Liveness Probe",
+            "aliases": "پروب زنده بودن",
+            "definition": "آزمون خرابی فرایند برای تصمیم restart در محیط مدیریت‌شده.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "ops-pitfalls",
+            "step": 3,
+            "topic": "probes"
+          },
+          {
+            "term": "Readiness Probe",
+            "aliases": "پروب آمادگی",
+            "definition": "آزمون آمادگی نمونه برای دریافت ترافیک.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "ops-pitfalls",
+            "step": 3,
+            "topic": "probes"
+          },
+          {
+            "term": "Startup Probe",
+            "aliases": "پروب شروع",
+            "definition": "آزمون تکمیل startup قبل از اعمال probeهای مربوط.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "ops-pitfalls",
+            "step": 3,
+            "topic": "probes"
+          },
+          {
+            "term": "Graceful Shutdown",
+            "aliases": "خاموشی امن",
+            "definition": "توقف پذیرش کار جدید و فرصت اتمام ایمن کار فعال.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "ops-pitfalls",
+            "step": 4,
+            "topic": "shutdown"
+          },
+          {
+            "term": "SIGTERM",
+            "aliases": "سیگترم",
+            "definition": "سیگنال درخواست خاتمه فرایند که قابل مدیریت برنامه است.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "ops-pitfalls",
+            "step": 4,
+            "topic": "shutdown"
+          },
+          {
+            "term": "Resource Limit",
+            "aliases": "لیمیت منابع",
+            "definition": "سقف تعیین‌شده مصرف منابع مانند حافظه یا CPU.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "ops-pitfalls",
+            "step": 5,
+            "topic": "resources"
+          },
+          {
+            "term": "Lockfile",
+            "aliases": "لاک فایل",
+            "definition": "فایل ثبت نسخه‌های دقیق وابستگی برای ساخت قابل تکرار.",
+            "category": "عیب‌یابی و عملکرد | Production",
+            "lesson": "ops-pitfalls",
+            "step": 6,
+            "topic": "lockfile"
+          },
+          {
+            "term": "Trust Boundary",
+            "aliases": "مرز اعتماد",
+            "definition": "نقطه‌ای که داده یا درخواست از یک سطح اعتماد به سطح دیگر می‌رود.",
+            "category": "امنیت | Security",
+            "lesson": "security-foundations",
+            "step": 1,
+            "topic": "sec-boundaries"
+          },
+          {
+            "term": "Defense in Depth",
+            "aliases": "دفاع چند لایه",
+            "definition": "ترکیب کنترل‌های مستقل برای کاهش اثر خرابی یک لایه.",
+            "category": "امنیت | Security",
+            "lesson": "security-foundations",
+            "step": 1,
+            "topic": "sec-boundaries"
+          },
+          {
+            "term": "Authentication",
+            "aliases": "احراز هویت آتنتیکیشن",
+            "definition": "تأیید هویت شخص یا سرویس درخواست‌کننده.",
+            "category": "امنیت | Security",
+            "lesson": "security-foundations",
+            "step": 2,
+            "topic": "sec-authz"
+          },
+          {
+            "term": "Authorization",
+            "aliases": "مجوز دسترسی آتورایزیشن",
+            "definition": "بررسی اینکه هویت معتبر برای عمل یا منبع مشخص اجازه دارد.",
+            "category": "امنیت | Security",
+            "lesson": "security-foundations",
+            "step": 2,
+            "topic": "sec-authz"
+          },
+          {
+            "term": "Least Privilege",
+            "aliases": "حداقل دسترسی",
+            "definition": "محدود کردن مجوز به حد لازم برای کار موردنظر.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 2,
+            "topic": "sec-isolation"
+          },
+          {
+            "term": "HTTP 401",
+            "aliases": "۴۰۱ احراز هویت",
+            "definition": "وضعیت درخواست فاقد اعتبارنامه معتبر احراز هویت.",
+            "category": "امنیت | Security",
+            "lesson": "identity",
+            "step": 1
+          },
+          {
+            "term": "HTTP 403",
+            "aliases": "۴۰۳ منع دسترسی",
+            "definition": "رد درخواست فهمیده‌شده به علت سیاست یا مجوز دسترسی.",
+            "category": "امنیت | Security",
+            "lesson": "identity",
+            "step": 1
+          },
+          {
+            "term": "Password Hashing",
+            "aliases": "هش رمز عبور",
+            "definition": "تبدیل یک‌طرفه رمز با الگوریتم کند مناسب و salt برای نگهداری امن‌تر.",
+            "category": "امنیت | Security",
+            "lesson": "security-foundations",
+            "step": 3,
+            "topic": "sec-password"
+          },
+          {
+            "term": "MFA",
+            "aliases": "ام اف ای احراز چندعاملی",
+            "definition": "احراز هویت با بیش از یک عامل مستقل.",
+            "category": "امنیت | Security",
+            "lesson": "security-foundations",
+            "step": 3,
+            "topic": "sec-password"
+          },
+          {
+            "term": "Session",
+            "aliases": "سشن نشست",
+            "definition": "وضعیت تعامل یا ورود کاربر که سرویس با شناسه مناسب تشخیص می‌دهد.",
+            "category": "امنیت | Security",
+            "lesson": "identity",
+            "step": 2
+          },
+          {
+            "term": "Cookie",
+            "aliases": "کوکی",
+            "definition": "داده کوچک مرورگر برای ارسال طبق قواعد دامنه، مسیر و ویژگی‌ها.",
+            "category": "امنیت | Security",
+            "lesson": "security-foundations",
+            "step": 4,
+            "topic": "sec-session"
+          },
+          {
+            "term": "HttpOnly",
+            "aliases": "اچ تی تی پی اونلی",
+            "definition": "ویژگی cookie برای منع خواندن مستقیم آن از JavaScript.",
+            "category": "امنیت | Security",
+            "lesson": "security-foundations",
+            "step": 4,
+            "topic": "sec-session"
+          },
+          {
+            "term": "SameSite",
+            "aliases": "سیمل سایت",
+            "definition": "ویژگی cookie برای کنترل ارسال در درخواست‌های cross-site.",
+            "category": "امنیت | Security",
+            "lesson": "security-foundations",
+            "step": 4,
+            "topic": "sec-session"
+          },
+          {
+            "term": "JWT",
+            "aliases": "جی دبلیو تی",
+            "definition": "قالب حمل claimهای توکن که برای اعتماد باید امضا و claimها اعتبارسنجی شوند.",
+            "category": "امنیت | Security",
+            "lesson": "security-data",
+            "step": 1,
+            "topic": "sec-jwt"
+          },
+          {
+            "term": "OAuth",
+            "aliases": "او آث",
+            "definition": "چارچوب واگذاری محدود اختیار دسترسی به برنامه دیگر.",
+            "category": "امنیت | Security",
+            "lesson": "identity",
+            "step": 4
+          },
+          {
+            "term": "OIDC",
+            "aliases": "اوپن آیدی کانکت",
+            "definition": "لایه احراز هویت استاندارد بر پایه OAuth 2.0.",
+            "category": "امنیت | Security",
+            "lesson": "identity",
+            "step": 4
+          },
+          {
+            "term": "TLS",
+            "aliases": "تی ال اس",
+            "definition": "پروتکل حفاظت محرمانگی و تمامیت انتقال همراه اعتبارسنجی endpoint.",
+            "category": "امنیت | Security",
+            "lesson": "security-data",
+            "step": 2,
+            "topic": "sec-tls"
+          },
+          {
+            "term": "Certificate",
+            "aliases": "سرتیفیکیت گواهی",
+            "definition": "مدرک امضاشده اتصال هویت به کلید عمومی طبق زنجیره اعتماد.",
+            "category": "امنیت | Security",
+            "lesson": "security-data",
+            "step": 2,
+            "topic": "sec-tls"
+          },
+          {
+            "term": "SQL Injection",
+            "aliases": "اس کیو ال اینجکشن تزریق",
+            "definition": "تغییر ناخواسته معنای دستور SQL با داده نامطمئن در ساخت query.",
+            "category": "امنیت | Security",
+            "lesson": "security-data",
+            "step": 3,
+            "topic": "sec-sqli"
+          },
+          {
+            "term": "Parameterized Query",
+            "aliases": "کوئری پارامتری",
+            "definition": "جدا نگه‌داشتن داده ورودی از ساختار دستور SQL.",
+            "category": "امنیت | Security",
+            "lesson": "security-data",
+            "step": 3,
+            "topic": "sec-sqli"
+          },
+          {
+            "term": "XSS",
+            "aliases": "ایکس اس اس اسکریپت تزریقی",
+            "definition": "اجرای ناخواسته محتوای نامطمئن در زمینه مرورگر.",
+            "category": "امنیت | Security",
+            "lesson": "security-data",
+            "step": 4,
+            "topic": "sec-xss"
+          },
+          {
+            "term": "Output Encoding",
+            "aliases": "انکود خروجی",
+            "definition": "نمایش امن داده نامطمئن متناسب با زمینه مقصد، بدون تبدیل به دستور.",
+            "category": "امنیت | Security",
+            "lesson": "security-data",
+            "step": 4,
+            "topic": "sec-xss"
+          },
+          {
+            "term": "CSRF",
+            "aliases": "سی اس آر اف",
+            "definition": "تحمیل عملیات state-changing با اعتبارنامه خودکار مرورگر در زمینه دیگر.",
+            "category": "امنیت | Security",
+            "lesson": "security-boundaries",
+            "step": 1,
+            "topic": "sec-csrf"
+          },
+          {
+            "term": "SSRF",
+            "aliases": "اس اس آر اف",
+            "definition": "سبب‌شدن درخواست سمت سرور به مقصدی خارج از اعتماد موردنظر.",
+            "category": "امنیت | Security",
+            "lesson": "security-boundaries",
+            "step": 2,
+            "topic": "sec-ssrf"
+          },
+          {
+            "term": "Egress Allowlist",
+            "aliases": "لیست مجاز خروجی",
+            "definition": "محدودکردن مقصدهای شبکه خروجی به مجموعه تأییدشده.",
+            "category": "امنیت | Security",
+            "lesson": "security-boundaries",
+            "step": 2,
+            "topic": "sec-ssrf"
+          },
+          {
+            "term": "Secret Manager",
+            "aliases": "مدیریت سکرت رمز",
+            "definition": "سامانه نگهداری امن، دسترسی محدود و چرخه تغییر اعتبارنامه حساس.",
+            "category": "امنیت | Security",
+            "lesson": "security-boundaries",
+            "step": 3,
+            "topic": "sec-vault"
+          },
+          {
+            "term": "Vault",
+            "aliases": "والت",
+            "definition": "ابزار مدیریت secret و صدور موقت اعتبارنامه با lease و policy.",
+            "category": "امنیت | Security",
+            "lesson": "security-boundaries",
+            "step": 3,
+            "topic": "sec-vault"
+          },
+          {
+            "term": "Secret Rotation",
+            "aliases": "چرخش رمز",
+            "definition": "تعویض دوره‌ای یا رویدادمحور اعتبارنامه و ابطال نسخه پیشین.",
+            "category": "امنیت | Security",
+            "lesson": "security-boundaries",
+            "step": 3,
+            "topic": "sec-vault"
+          },
+          {
+            "term": "SCA",
+            "aliases": "اس سی ای",
+            "definition": "تحلیل وابستگی‌های نرم‌افزار برای یافتن ریسک شناخته‌شده.",
+            "category": "امنیت | Security",
+            "lesson": "security-boundaries",
+            "step": 4,
+            "topic": "sec-supply"
+          },
+          {
+            "term": "SBOM",
+            "aliases": "اس بام صورت اجزا",
+            "definition": "فهرست اجزای نرم‌افزار و وابستگی‌ها برای شفافیت زنجیره تأمین.",
+            "category": "امنیت | Security",
+            "lesson": "security-boundaries",
+            "step": 4,
+            "topic": "sec-supply"
+          },
+          {
+            "term": "CSP",
+            "aliases": "سی اس پی سیاست محتوا",
+            "definition": "هدر سیاست محدودکردن منابع محتوای قابل اجرا یا embed در مرورگر.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 1,
+            "topic": "sec-headers"
+          },
+          {
+            "term": "HSTS",
+            "aliases": "اچ اس تی اس",
+            "definition": "سیاست مرورگر برای استفاده اجباری HTTPS پس از دریافت معتبر هدر.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 1,
+            "topic": "sec-headers"
+          },
+          {
+            "term": "Clickjacking",
+            "aliases": "کلیک جکینگ",
+            "definition": "فریب کاربر برای تعامل ناخواسته با محتوای جاسازی‌شده.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 1,
+            "topic": "sec-headers"
+          },
+          {
+            "term": "Network Isolation",
+            "aliases": "جداسازی شبکه",
+            "definition": "محدود کردن مسیر ارتباطی سرویس‌ها بر اساس نیاز.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 2,
+            "topic": "sec-isolation"
+          },
+          {
+            "term": "Audit Log",
+            "aliases": "لاگ ممیزی",
+            "definition": "ثبت رخدادهای قابل پیگیری برای بررسی مسئولیت و امنیت.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 3,
+            "topic": "sec-observe"
+          },
+          {
+            "term": "Incident Response",
+            "aliases": "پاسخ رخداد",
+            "definition": "فرایند تشخیص، مهار، بازیابی و یادگیری از رخداد امنیتی.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 3,
+            "topic": "sec-observe"
+          },
+          {
+            "term": "RPO",
+            "aliases": "آر پی او",
+            "definition": "حد قابل قبول از دست رفتن داده بر حسب زمان.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 4,
+            "topic": "sec-recovery"
+          },
+          {
+            "term": "RTO",
+            "aliases": "آر تی او",
+            "definition": "هدف زمان بازگرداندن خدمت پس از وقفه.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 4,
+            "topic": "sec-recovery"
+          },
+          {
+            "term": "Patching",
+            "aliases": "پچ بروزرسانی",
+            "definition": "اعمال اصلاحیه برای کاهش اشکال‌ها یا آسیب‌پذیری‌های شناخته‌شده.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 4,
+            "topic": "sec-recovery"
+          },
+          {
+            "term": "Lint",
+            "aliases": "لینت بررسی کد",
+            "definition": "تحلیل قواعد شکل و برخی خطاهای رایج کد بدون اجرای آن.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 5,
+            "topic": "sec-quality"
+          },
+          {
+            "term": "SAST",
+            "aliases": "سست تحلیل امنیت کد",
+            "definition": "تحلیل ایستای سورس برای یافتن الگوهای امنیتی مشکوک.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 5,
+            "topic": "sec-quality"
+          },
+          {
+            "term": "Quality Gate",
+            "aliases": "دروازه کیفیت",
+            "definition": "شرط پذیرش تغییر در CI بر اساس تست، کیفیت یا سیاست امنیتی.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 5,
+            "topic": "sec-quality"
+          },
+          {
+            "term": "WAF",
+            "aliases": "وب اپلیکیشن فایروال",
+            "definition": "کنترل ترافیک وب در مرز برنامه، مکمل اعتبارسنجی و مجوز داخل سرویس.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 6,
+            "topic": "sec-api"
+          },
+          {
+            "term": "API Gateway",
+            "aliases": "ای پی آی گیت وی",
+            "definition": "واسط مدیریت ورودی API با routing و کنترل‌هایی مانند نرخ یا احراز هویت.",
+            "category": "امنیت | Security",
+            "lesson": "security-operations",
+            "step": 6,
+            "topic": "sec-api"
+          },
+          {
+            "term": "VM",
+            "aliases": "ماشین مجازی",
+            "definition": "محیط اجرای سیستم‌عامل روی سخت‌افزار مجازی‌شده.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 2
+          },
+          {
+            "term": "Cloud Instance",
+            "aliases": "اینستنس ابری",
+            "definition": "منبع محاسباتی قابل تخصیص نزد ارائه‌دهنده Cloud.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 2
+          },
+          {
+            "term": "Static Assets",
+            "aliases": "فایل استاتیک",
+            "definition": "فایل‌های از پیش ساخته مانند CSS، JS یا تصویر برای ارائه وب.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 3
+          },
+          {
+            "term": "TLS Termination",
+            "aliases": "پایان تی ال اس",
+            "definition": "نقطه‌ای که اتصال TLS باز شده و ارتباط لایه بعد طبق سیاست آغاز می‌شود.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 4
+          },
+          {
+            "term": "CDN Purge",
+            "aliases": "پاکسازی سی دی ان",
+            "definition": "حذف یا بی‌اعتبار کردن نسخه cache شده در edge.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 5
+          },
+          {
+            "term": "Development",
+            "aliases": "دولوپمنت توسعه",
+            "definition": "محیط ساخت و آزمایش سریع تغییرهای کد.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 6
+          },
+          {
+            "term": "Staging",
+            "aliases": "استیجینگ",
+            "definition": "محیط آزمایش نزدیک به تولید برای اعتبارسنجی نسخه.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 6
+          },
+          {
+            "term": "Production",
+            "aliases": "پروداکشن تولید",
+            "definition": "محیط خدمت‌دهی واقعی به کاربران و داده واقعی.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 6
+          },
+          {
+            "term": "Environment Parity",
+            "aliases": "همسانی محیط",
+            "definition": "کاهش تفاوت‌های غیرضروری runtime و artifact میان محیط‌ها.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 6
+          },
+          {
+            "term": "Container Image",
+            "aliases": "ایمیج کانتینر",
+            "definition": "بسته محتوایی نسخه‌دار برای ساخت محیط اجرای کانتینر.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 7
+          },
+          {
+            "term": "Registry",
+            "aliases": "رجیستری",
+            "definition": "مخزن ذخیره، انتشار و دریافت artifact یا image.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 7
+          },
+          {
+            "term": "Promotion",
+            "aliases": "ترویج آرتیفکت",
+            "definition": "انتقال همان artifact تأییدشده به محیط بعدی بدون Build مجدد.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 7
+          },
+          {
+            "term": "Smoke Test",
+            "aliases": "اسموک تست",
+            "definition": "آزمایش کوتاه قابلیت‌های کلیدی پس از تغییر یا استقرار.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 10
+          },
+          {
+            "term": "Observability",
+            "aliases": "مشاهده پذیری",
+            "definition": "توان درک وضعیت داخلی سامانه با داده‌های قابل مشاهده مانند metrics و logs و traces.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "website-deployment",
+            "step": 10
+          },
+          {
+            "term": "Outbox",
+            "aliases": "آوت باکس",
+            "definition": "ثبت اتمیک رخداد همراه تغییر داده برای انتشار قابل پیگیری بعد از commit.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "capstone",
+            "step": 3
+          },
+          {
+            "term": "Source of Truth",
+            "aliases": "منبع حقیقت",
+            "definition": "سامانه مرجع معتبر برای یک نوع داده یا تصمیم کسب‌وکار.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "capstone",
+            "step": 2
+          },
+          {
+            "term": "Oversell",
+            "aliases": "فروش بیش از ظرفیت",
+            "definition": "ثبت فروش یا رزرو بیش از موجودی معتبر کسب‌وکار.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "course-problem",
+            "step": 3
+          },
+          {
+            "term": "Runbook",
+            "aliases": "ران بوک دستورالعمل",
+            "definition": "مراحل مستند و آزمایش‌شده عملیات یا بازیابی.",
+            "category": "استقرار و پروژه | Deployment & Capstone",
+            "lesson": "capstone",
+            "step": 4
+          },
+          {
+            "term": "Python",
+            "aliases": "پایتون",
+            "definition": "زبان سطح بالا با مدل اجرای رایج CPython و اکوسیستم گسترده.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 5,
+            "topic": "python"
+          },
+          {
+            "term": "Go (Golang)",
+            "aliases": "گو گولنگ",
+            "definition": "زبان دارای کامپایل Native رایج و پشتیبانی هم‌زمانی با goroutine.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 1,
+            "topic": "go"
+          },
+          {
+            "term": "Java",
+            "aliases": "جاوا",
+            "definition": "زبان رایج JVM با bytecode و اجرای مدیریت‌شده.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 2,
+            "topic": "java"
+          },
+          {
+            "term": "C# / .NET",
+            "aliases": "سی شارپ دات نت",
+            "definition": "زبان رایج CLR با مدل IL/JIT و گزینه Native AOT.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 2,
+            "topic": "csharp"
+          },
+          {
+            "term": "JavaScript",
+            "aliases": "جاوا اسکریپت",
+            "definition": "زبان اجرایی وب و Node.js با مدل موتورهای JavaScript.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 4,
+            "topic": "javascript"
+          },
+          {
+            "term": "TypeScript",
+            "aliases": "تایپ اسکریپت",
+            "definition": "زبان توسعه‌یافته JavaScript با بررسی نوع و خروجی JS.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 4,
+            "topic": "ts"
+          },
+          {
+            "term": "Rust",
+            "aliases": "راست",
+            "definition": "زبان Native با مدل ownership و کنترل ایمنی حافظه.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 1,
+            "topic": "rust"
+          },
+          {
+            "term": "C / C++",
+            "aliases": "سی سی پلاس پلاس",
+            "definition": "زبان‌های کامپایل Native با کنترل گسترده منابع و حافظه.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 1,
+            "topic": "c"
+          },
+          {
+            "term": "PHP",
+            "aliases": "پی اچ پی",
+            "definition": "زبان رایج backend وب با موتور Zend و اکوسیستم CMS.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 5,
+            "topic": "php"
+          },
+          {
+            "term": "Ruby",
+            "aliases": "روبی",
+            "definition": "زبان پویا با مدل رایج CRuby و اکوسیستم وب.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "build",
+            "step": 5,
+            "topic": "ruby"
+          },
+          {
+            "term": "API Contract",
+            "aliases": "قرارداد ای پی آی",
+            "definition": "تعریف ورودی، خروجی، خطاها و رفتار مورد انتظار از رابط سرویس.",
+            "category": "وب و API | Web & API",
+            "lesson": "api",
+            "step": 1
+          },
+          {
+            "term": "Database Engine",
+            "aliases": "موتور دیتابیس",
+            "definition": "مؤلفه پیاده‌ساز ذخیره، index، تراکنش و دسترسی داده.",
+            "category": "پایگاه داده | Database",
+            "lesson": "database-profiles",
+            "step": 1,
+            "topic": "postgresql"
+          },
+          {
+            "term": "Garbage Collection (GC)",
+            "aliases": "گاربج کالکشن جمع آوری زباله",
+            "definition": "مدیریت خودکار آزادسازی حافظه اشیای غیرقابل استفاده طبق الگوریتم runtime.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 3
+          },
+          {
+            "term": "Manual Memory Management",
+            "aliases": "مدیریت دستی حافظه",
+            "definition": "تخصیص و آزادسازی حافظه بر اساس مسئولیت صریح برنامه یا مالک.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 1
+          },
+          {
+            "term": "malloc / free",
+            "aliases": "ملوک فری تخصیص آزادسازی",
+            "definition": "توابع C برای گرفتن حافظه پویا و آزادسازی همان تخصیص.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 1
+          },
+          {
+            "term": "Memory Leak",
+            "aliases": "مموری لیک نشت حافظه",
+            "definition": "نگهداری ناخواسته حافظه یا منابع پس از پایان نیاز برنامه.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 5
+          },
+          {
+            "term": "Dangling Pointer",
+            "aliases": "پوینتر معلق",
+            "definition": "اشاره‌گری که به حافظه پایان‌یافته یا آزادشده اشاره می‌کند.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 1
+          },
+          {
+            "term": "Reference Counting",
+            "aliases": "شمارش ارجاع رفرنس کانت",
+            "definition": "مدیریت عمر شیء با شمارش ارجاع‌های نگهدارنده آن.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 2
+          },
+          {
+            "term": "Reference Cycle",
+            "aliases": "چرخه ارجاع",
+            "definition": "اشیایی که به صورت دوری به هم ارجاع دارند و reference counting ساده را دشوار می‌کنند.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 2
+          },
+          {
+            "term": "GC Root",
+            "aliases": "ریشه جی سی",
+            "definition": "نقطه شروع یافتن اشیای قابل دسترسی در tracing collector.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 3
+          },
+          {
+            "term": "Reachability",
+            "aliases": "قابلیت دسترسی",
+            "definition": "وجود مسیر ارجاع از یک Root تا شیء در graph حافظه.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 3
+          },
+          {
+            "term": "Mark & Sweep",
+            "aliases": "مارک اند سویپ علامت پاکسازی",
+            "definition": "الگوریتم tracing برای علامت‌گذاری اشیای قابل دسترسی و بازیابی فضای غیرقابل دسترسی.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 3
+          },
+          {
+            "term": "Generational GC",
+            "aliases": "نسلی جی سی",
+            "definition": "الگوی collector مبتنی بر گروه‌بندی اشیا براساس عمر مشاهده‌شده.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 4
+          },
+          {
+            "term": "Stop-the-world (STW)",
+            "aliases": "توقف جهان مکث جی سی",
+            "definition": "مرحله‌ای که اجرای بخشی یا کل threadهای برنامه برای کار collector متوقف می‌شود.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 4
+          },
+          {
+            "term": "Allocation Rate",
+            "aliases": "نرخ تخصیص حافظه",
+            "definition": "حجم یا تعداد تخصیص‌های حافظه در واحد زمان.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 5
+          },
+          {
+            "term": "Heap Profile",
+            "aliases": "پروفایل هیپ",
+            "definition": "اندازه‌گیری مصرف و نگهداری اشیا برای تحلیل فشار حافظه.",
+            "category": "برنامه‌نویسی | Programming",
+            "lesson": "memory-management",
+            "step": 5
+          }
+        ]
+      }
+    ],
+    "sourceRefs": []
   }
 ]

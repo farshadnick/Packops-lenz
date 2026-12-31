@@ -257,6 +257,17 @@ class AuthTests(unittest.TestCase):
         infra=next(x for x in course if x["id"]=="infra-essentials")
         self.assertEqual(len(infra["steps"]),11)
         self.assertIn("Server, Host",infra["steps"][0]["title"])
-        self.assertEqual(len(course),41)
-        self.assertEqual(sum(len(x["steps"]) for x in course),190)
+        self.assertEqual(len(course),43)
+        self.assertEqual(sum(len(x["steps"]) for x in course),196)
+        self.assertEqual(course[-1]["id"],"course-glossary")
+        glossary=course[-1]["steps"][0]["glossary"]
+        self.assertEqual(len(glossary),358)
+        self.assertEqual(len({x["term"].casefold() for x in glossary}),358)
+        by_id={x["id"]:x for x in course}
+        self.assertEqual({x["lesson"] for x in glossary},set(by_id)-{"course-glossary"})
+        for row in glossary:
+            self.assertTrue(row["definition"] and row["aliases"] and row["category"])
+            self.assertTrue(1<=row["step"]<=len(by_id[row["lesson"]]["steps"]))
+        self.assertEqual(course[course.index(by_id["memory"])+1]["id"],"memory-management")
+        self.assertTrue(by_id["memory-management"]["steps"][2]["memoryLab"])
 if __name__=="__main__":unittest.main(verbosity=2)

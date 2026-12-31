@@ -1,1 +1,1 @@
-PackOps PackTerm 1 v5.2.0
+PackOps PackTerm 1 v5.2.1
